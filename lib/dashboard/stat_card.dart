@@ -1,4 +1,5 @@
-
+// One statistic card. Uses Row (icon beside text) on narrow screens and
+// Column (icon above text) on wider screens.
 import 'package:flutter/material.dart';
 
 class StatCard extends StatelessWidget {
@@ -23,6 +24,7 @@ class StatCard extends StatelessWidget {
     required this.padding,
   });
 
+  // 1248 -> "1,248"
   String get _formatted => value.toString().replaceAllMapped(
         RegExp(r'(\d)(?=(\d{3})+$)'),
         (m) => '${m[1]},',

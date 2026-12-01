@@ -1,6 +1,7 @@
+// App entry point. Shows the supervisor dashboard with dummy numbers.
 import 'package:flutter/material.dart';
 
-import 'dashboard/dashboard_page.dart';
+import 'screens/dashboard.dart';
 import 'dashboard/dashboard_stats.dart';
 
 void main() => runApp(const SupervisorApp());
