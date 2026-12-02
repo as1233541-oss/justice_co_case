@@ -1,5 +1,5 @@
-// The three numbers shown on the dashboard. Dummy values for now; later
-// they can come from an API or a local database.
+// The three numbers shown on the dashboard. They are computed from the
+// Riverpod providers (see providers/dashboard_stats_provider.dart).
 class DashboardStats {
   final int totalHouseholds;
   final int visitsToday;
@@ -10,10 +10,4 @@ class DashboardStats {
     required this.visitsToday,
     required this.pendingSync,
   });
-
-  static const DashboardStats dummy = DashboardStats(
-    totalHouseholds: 1248,
-    visitsToday: 37,
-    pendingSync: 12,
-  );
 }

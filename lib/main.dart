@@ -1,10 +1,27 @@
-// App entry point. Shows the supervisor dashboard with dummy numbers.
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
+import 'providers/household_provider.dart';
+import 'providers/visit_provider.dart';
 import 'screens/dashboard.dart';
-import 'dashboard/dashboard_stats.dart';
 
-void main() => runApp(const SupervisorApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Hive.initFlutter();
+  final householdBox = await Hive.openBox<String>('households');
+  final visitBox = await Hive.openBox<String>('visits');
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        householdBoxProvider.overrideWithValue(householdBox),
+        visitBoxProvider.overrideWithValue(visitBox),
+      ],
+      child: const SupervisorApp(),
+    ),
+  );
+}
 
 class SupervisorApp extends StatelessWidget {
   const SupervisorApp({super.key});
@@ -19,7 +36,7 @@ class SupervisorApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1B5E20)),
         scaffoldBackgroundColor: const Color(0xFFF4F6FA),
       ),
-      home: const DashboardPage(stats: DashboardStats.dummy),
+      home: const DashboardScreen(),
     );
   }
 }

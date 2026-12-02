@@ -1,13 +1,16 @@
-// Supervisor dashboard screen. The MediaQuery width (in dp) picks the layout:
+// Supervisor dashboard screen. Numbers come from Riverpod (Hive-backed).
+// The MediaQuery width (in dp) picks the layout:
 //   <= 360 dp   small  : 1 card per row (stacked), compact sizes
 //   361-720 dp  medium : 2 cards per row, the last card takes the full width
 //   > 720 dp    large  : all 3 cards in one row, content capped at 1100 dp
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../dashboard/dashboard_stats.dart';
 import '../dashboard/stat_card.dart';
+import '../providers/dashboard_stats_provider.dart';
+import 'sample_data_actions.dart';
 
 /// Sizes and spacing used for one screen-width range.
 class _Metrics {
@@ -28,10 +31,8 @@ class _Metrics {
   });
 }
 
-class DashboardPage extends StatelessWidget {
-  final DashboardStats stats;
-
-  const DashboardPage({super.key, required this.stats});
+class DashboardScreen extends ConsumerWidget {
+  const DashboardScreen({super.key});
 
   // Breakpoints in dp: small <= 360, medium 361-720, large > 720.
   static const double smallMaxWidth = 360;
@@ -69,7 +70,8 @@ class DashboardPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stats = ref.watch(dashboardStatsProvider);
     final width = MediaQuery.sizeOf(context).width;
     final m = _metricsFor(width);
     // Small screens use the icon-beside-text (Row) card; others use Column.
@@ -153,6 +155,8 @@ class DashboardPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: rows,
                   ),
+                  SizedBox(height: m.gap + 4),
+                  const SampleDataActions(),
                 ],
               ),
             ),
