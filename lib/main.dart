@@ -1,3 +1,4 @@
+// App entry point. Opens the Hive boxes and hands them to Riverpod.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
