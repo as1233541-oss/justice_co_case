@@ -1,0 +1,386 @@
+[
+  {
+    "id": "p003",
+    "name": "Sprint Board",
+    "category": "Planning",
+    "price": 98.99,
+    "stock": 92,
+    "image": "https://picsum.photos/seed/taskflow-3/400/300"
+  },
+  {
+    "id": "p015",
+    "name": "Daily Streaks",
+    "category": "Focus",
+    "price": 81.99,
+    "stock": 50,
+    "image": "https://picsum.photos/seed/taskflow-15/400/300"
+  },
+  {
+    "id": "p013",
+    "name": "Break Reminder",
+    "category": "Focus",
+    "price": 17.99,
+    "stock": 49,
+    "image": "https://picsum.photos/seed/taskflow-13/400/300"
+  },
+  {
+    "id": "p041",
+    "name": "Dark Mode Pro",
+    "category": "Themes",
+    "price": 58.99,
+    "stock": 5,
+    "image": "https://picsum.photos/seed/taskflow-41/400/300"
+  },
+  {
+    "id": "p009",
+    "name": "Focus Timer",
+    "category": "Focus",
+    "price": 79.99,
+    "stock": 63,
+    "image": "https://picsum.photos/seed/taskflow-9/400/300"
+  },
+  {
+    "id": "p037",
+    "name": "Export to CSV",
+    "category": "Reports",
+    "price": 87.99,
+    "stock": 33,
+    "image": "https://picsum.photos/seed/taskflow-37/400/300"
+  },
+  {
+    "id": "p023",
+    "name": "Status Updates",
+    "category": "Collaboration",
+    "price": 16.99,
+    "stock": 116,
+    "image": "https://picsum.photos/seed/taskflow-23/400/300"
+  },
+  {
+    "id": "p029",
+    "name": "Smart Reminders",
+    "category": "Automation",
+    "price": 24.99,
+    "stock": 2,
+    "image": "https://picsum.photos/seed/taskflow-29/400/300"
+  },
+  {
+    "id": "p025",
+    "name": "Rule Builder",
+    "category": "Automation",
+    "price": 51.99,
+    "stock": 26,
+    "image": "https://picsum.photos/seed/taskflow-25/400/300"
+  },
+  {
+    "id": "p014",
+    "name": "Ambient Sounds",
+    "category": "Focus",
+    "price": 16.99,
+    "stock": 0,
+    "image": "https://picsum.photos/seed/taskflow-14/400/300"
+  },
+  {
+    "id": "p002",
+    "name": "Weekly Planner",
+    "category": "Planning",
+    "price": 21.99,
+    "stock": 2,
+    "image": "https://picsum.photos/seed/taskflow-2/400/300"
+  },
+  {
+    "id": "p016",
+    "name": "Focus Stats",
+    "category": "Focus",
+    "price": 97.99,
+    "stock": 1,
+    "image": "https://picsum.photos/seed/taskflow-16/400/300"
+  },
+  {
+    "id": "p040",
+    "name": "Team Insights",
+    "category": "Reports",
+    "price": 72.99,
+    "stock": 5,
+    "image": "https://picsum.photos/seed/taskflow-40/400/300"
+  },
+  {
+    "id": "p039",
+    "name": "Goal Progress",
+    "category": "Reports",
+    "price": 37.99,
+    "stock": 24,
+    "image": "https://picsum.photos/seed/taskflow-39/400/300"
+  },
+  {
+    "id": "p026",
+    "name": "Recurring Tasks",
+    "category": "Automation",
+    "price": 38.99,
+    "stock": 91,
+    "image": "https://picsum.photos/seed/taskflow-26/400/300"
+  },
+  {
+    "id": "p043",
+    "name": "High Contrast",
+    "category": "Themes",
+    "price": 69.99,
+    "stock": 2,
+    "image": "https://picsum.photos/seed/taskflow-43/400/300"
+  },
+  {
+    "id": "p024",
+    "name": "Team Calendar",
+    "category": "Collaboration",
+    "price": 85.99,
+    "stock": 64,
+    "image": "https://picsum.photos/seed/taskflow-24/400/300"
+  },
+  {
+    "id": "p042",
+    "name": "Minimal Light",
+    "category": "Themes",
+    "price": 50.99,
+    "stock": 57,
+    "image": "https://picsum.photos/seed/taskflow-42/400/300"
+  },
+  {
+    "id": "p006",
+    "name": "Habit Tracker",
+    "category": "Planning",
+    "price": 81.99,
+    "stock": 5,
+    "image": "https://picsum.photos/seed/taskflow-6/400/300"
+  },
+  {
+    "id": "p032",
+    "name": "Bulk Actions",
+    "category": "Automation",
+    "price": 102.99,
+    "stock": 113,
+    "image": "https://picsum.photos/seed/taskflow-32/400/300"
+  },
+  {
+    "id": "p005",
+    "name": "Roadmap Builder",
+    "category": "Planning",
+    "price": 15.99,
+    "stock": 9,
+    "image": "https://picsum.photos/seed/taskflow-5/400/300"
+  },
+  {
+    "id": "p007",
+    "name": "Time Blocker",
+    "category": "Planning",
+    "price": 29.99,
+    "stock": 0,
+    "image": "https://picsum.photos/seed/taskflow-7/400/300"
+  },
+  {
+    "id": "p020",
+    "name": "Mentions Pack",
+    "category": "Collaboration",
+    "price": 28.99,
+    "stock": 79,
+    "image": "https://picsum.photos/seed/taskflow-20/400/300"
+  },
+  {
+    "id": "p031",
+    "name": "Template Library",
+    "category": "Automation",
+    "price": 32.99,
+    "stock": 77,
+    "image": "https://picsum.photos/seed/taskflow-31/400/300"
+  },
+  {
+    "id": "p027",
+    "name": "Email to Task",
+    "category": "Automation",
+    "price": 86.99,
+    "stock": 93,
+    "image": "https://picsum.photos/seed/taskflow-27/400/300"
+  },
+  {
+    "id": "p010",
+    "name": "Pomodoro Pack",
+    "category": "Focus",
+    "price": 101.99,
+    "stock": 1,
+    "image": "https://picsum.photos/seed/taskflow-10/400/300"
+  },
+  {
+    "id": "p021",
+    "name": "Guest Access",
+    "category": "Collaboration",
+    "price": 88.99,
+    "stock": 11,
+    "image": "https://picsum.photos/seed/taskflow-21/400/300"
+  },
+  {
+    "id": "p038",
+    "name": "Custom Dashboards",
+    "category": "Reports",
+    "price": 121.99,
+    "stock": 119,
+    "image": "https://picsum.photos/seed/taskflow-38/400/300"
+  },
+  {
+    "id": "p004",
+    "name": "Goal Tracker",
+    "category": "Planning",
+    "price": 79.99,
+    "stock": 17,
+    "image": "https://picsum.photos/seed/taskflow-4/400/300"
+  },
+  {
+    "id": "p047",
+    "name": "Custom Icons",
+    "category": "Themes",
+    "price": 52.99,
+    "stock": 0,
+    "image": "https://picsum.photos/seed/taskflow-47/400/300"
+  },
+  {
+    "id": "p034",
+    "name": "Burndown Charts",
+    "category": "Reports",
+    "price": 44.99,
+    "stock": 0,
+    "image": "https://picsum.photos/seed/taskflow-34/400/300"
+  },
+  {
+    "id": "p012",
+    "name": "Deep Work Mode",
+    "category": "Focus",
+    "price": 31.99,
+    "stock": 25,
+    "image": "https://picsum.photos/seed/taskflow-12/400/300"
+  },
+  {
+    "id": "p033",
+    "name": "Weekly Digest",
+    "category": "Reports",
+    "price": 109.99,
+    "stock": 35,
+    "image": "https://picsum.photos/seed/taskflow-33/400/300"
+  },
+  {
+    "id": "p048",
+    "name": "Compact Layout",
+    "category": "Themes",
+    "price": 71.99,
+    "stock": 65,
+    "image": "https://picsum.photos/seed/taskflow-48/400/300"
+  },
+  {
+    "id": "p046",
+    "name": "Sunset Theme",
+    "category": "Themes",
+    "price": 80.99,
+    "stock": 4,
+    "image": "https://picsum.photos/seed/taskflow-46/400/300"
+  },
+  {
+    "id": "p030",
+    "name": "Webhook Connector",
+    "category": "Automation",
+    "price": 122.99,
+    "stock": 40,
+    "image": "https://picsum.photos/seed/taskflow-30/400/300"
+  },
+  {
+    "id": "p011",
+    "name": "Distraction Blocker",
+    "category": "Focus",
+    "price": 58.99,
+    "stock": 95,
+    "image": "https://picsum.photos/seed/taskflow-11/400/300"
+  },
+  {
+    "id": "p028",
+    "name": "Auto Archive",
+    "category": "Automation",
+    "price": 85.99,
+    "stock": 0,
+    "image": "https://picsum.photos/seed/taskflow-28/400/300"
+  },
+  {
+    "id": "p019",
+    "name": "Comment Threads",
+    "category": "Collaboration",
+    "price": 117.99,
+    "stock": 5,
+    "image": "https://picsum.photos/seed/taskflow-19/400/300"
+  },
+  {
+    "id": "p045",
+    "name": "Forest Theme",
+    "category": "Themes",
+    "price": 84.99,
+    "stock": 25,
+    "image": "https://picsum.photos/seed/taskflow-45/400/300"
+  },
+  {
+    "id": "p022",
+    "name": "Meeting Notes",
+    "category": "Collaboration",
+    "price": 14.99,
+    "stock": 3,
+    "image": "https://picsum.photos/seed/taskflow-22/400/300"
+  },
+  {
+    "id": "p018",
+    "name": "Shared Boards",
+    "category": "Collaboration",
+    "price": 74.99,
+    "stock": 16,
+    "image": "https://picsum.photos/seed/taskflow-18/400/300"
+  },
+  {
+    "id": "p035",
+    "name": "Time Reports",
+    "category": "Reports",
+    "price": 31.99,
+    "stock": 14,
+    "image": "https://picsum.photos/seed/taskflow-35/400/300"
+  },
+  {
+    "id": "p008",
+    "name": "Project Timeline",
+    "category": "Planning",
+    "price": 73.99,
+    "stock": 95,
+    "image": "https://picsum.photos/seed/taskflow-8/400/300"
+  },
+  {
+    "id": "p044",
+    "name": "Ocean Theme",
+    "category": "Themes",
+    "price": 10.99,
+    "stock": 102,
+    "image": "https://picsum.photos/seed/taskflow-44/400/300"
+  },
+  {
+    "id": "p001",
+    "name": "Daily Planner",
+    "category": "Planning",
+    "price": 98.99,
+    "stock": 9,
+    "image": "https://picsum.photos/seed/taskflow-1/400/300"
+  },
+  {
+    "id": "p036",
+    "name": "Workload View",
+    "category": "Reports",
+    "price": 116.99,
+    "stock": 78,
+    "image": "https://picsum.photos/seed/taskflow-36/400/300"
+  },
+  {
+    "id": "p017",
+    "name": "Team Inbox",
+    "category": "Collaboration",
+    "price": 128.99,
+    "stock": 21,
+    "image": "https://picsum.photos/seed/taskflow-17/400/300"
+  }
+]

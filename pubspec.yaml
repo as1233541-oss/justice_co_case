@@ -1,5 +1,5 @@
-name: supervisor_dashboard
-description: Supervisor dashboard with households, visits today and pending sync.
+name: taskflow_shop
+description: TaskFlow Shop - responsive product catalogue (phone and tablet).
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -9,10 +9,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  hive: ^2.2.3
-  hive_flutter: ^1.1.0
-  riverpod: ^2.6.1
-  flutter_riverpod: ^2.6.1
 
 dev_dependencies:
   flutter_test:
@@ -20,3 +16,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/data/products.json

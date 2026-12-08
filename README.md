@@ -1,117 +1,73 @@
-# Justice & Co. Case Tracker
+# TaskFlow Shop: responsive catalogue
 
-A Flutter app for lawyers to browse their **active cases**, open a case to see
-its details, and add **notes**. It keeps working when the office Wi-Fi drops.
+Task 1 of the TaskFlow shopping app: a product catalogue that reflows from
+2 columns on a phone to 4-5 columns on a tablet, with a search field, a
+wrapping category filter, and a product detail view. All products are
+generated sample data.
 
-## Features
-- List of active cases fetched from an API (loading, success and error states).
-- **Offline-first**: the last successful fetch is cached in Hive and shown when
-  the API cannot be reached, with an "Offline" banner and the last sync time.
-- **Case detail screen** (go_router): case ID, client ID, title and status.
-- **Notes** per case, saved locally on the device and shown newest first.
+## Screenshots
+Phone (360 dp wide, 2 columns):
+
+![Catalogue on a phone](docs/screenshots/phone.png)
+
+Tablet (800 dp wide, 4 columns):
+
+![Catalogue on a tablet](docs/screenshots/tablet.png)
 
 ## How to run
-Requirements: Flutter 3.22 or newer (Dart 3.3+), an emulator or a phone.
+Requirements: Flutter 3.22 or newer.
 
 ```bash
-flutter create .                          # once: generates android/ and ios/
+flutter create .          # once: generates android/ and ios/
 flutter pub get
-dart tool/add_internet_permission.dart    # once: adds INTERNET permission (needed for release)
 flutter run
 ```
+Product images load from the internet (picsum.photos). Without a connection a
+placeholder icon is shown instead. Android release builds need the INTERNET
+permission: run `dart tool/add_internet_permission.dart` once after `flutter create .`.
 
-## Release build (Android)
+## Sample data generator
+`assets/data/products.json` (48 products: id, name, category, price, stock,
+image) is created by a script and committed together with it:
+
 ```bash
-flutter pub get
-dart tool/add_internet_permission.dart    # safe to repeat, skips if already added
-flutter build apk --release               # build/app/outputs/flutter-apk/app-release.apk
-# or for the Play Store:  flutter build appbundle --release
+python3 tool/generate_products.py
 ```
-Install the release APK on a real phone and repeat the manual test checklist
-below. Release builds do not get the debug-only internet permission, which is
-the usual reason an app works in debug but shows "No Internet Connection" in
-release. The default template signs release builds with the debug key; create
-a proper keystore before publishing to the Play Store.
+The random seed is fixed, so rerunning gives the same file. To change the
+catalogue, edit `CATALOGUE` or `SEED` in the script and run it again.
 
-### Manual test checklist
-1. Open the app online: the list loads. Tap a case: the detail screen opens.
-2. Type a note and press send: it appears at the top. Leave and re-open the case: it is still there.
-3. Close the app, turn off Wi-Fi and data, re-open: the list shows with an Offline banner. Notes still work.
-4. Uninstall, then open the app offline: the "No Internet Connection" screen appears with Retry.
+## How the layout works
+| Available width | Columns | Typical device |
+|---|---|---|
+| under 600 dp | 2 | phone |
+| 600 to 899 dp | 4 | tablet, portrait |
+| 900 dp and up | 5 | tablet, landscape |
 
-## Architecture
-Clean Architecture with three layers inside `lib/features/cases/`. Dependencies
-point inward only: presentation -> domain <- data. The domain layer is plain
-Dart and imports nothing from data or Flutter.
+- `LayoutBuilder` gives the width the grid really has; `columnsForWidth()` in `lib/utils/responsive.dart` turns it into a column count.
+- `MediaQuery` gives the screen width (page padding 12 or 20 dp) and the user's text scale.
+- The grid is a `GridView.builder`, so only visible cards are built.
+- **No overflow by design:** the grid gives every card an exact height (`mainAxisExtent`): a 4:3 image plus a text area that grows with the text scale (capped at 1.6x). Names are limited to 2 lines with an ellipsis.
+- The category chips sit in a `Wrap`, so they flow onto more lines instead of overflowing.
+- `ProductCard`, `StockBadge`, `FilterBar` and `Product` have `const` constructors.
 
-```mermaid
-flowchart TD
-  subgraph Presentation
-    CasesPage --> GetActiveCases
-    CaseDetailPage --> GetNotes
-    CaseDetailPage --> AddNote
-  end
-  subgraph Domain
-    GetActiveCases --> CaseRepository
-    GetNotes --> NoteRepository
-    AddNote --> NoteRepository
-  end
-  subgraph Data
-    CaseRepositoryImpl -. implements .-> CaseRepository
-    NoteRepositoryImpl -. implements .-> NoteRepository
-    CaseRepositoryImpl --> ApiClient
-    CaseRepositoryImpl --> CaseLocalDataSource
-    NoteRepositoryImpl --> NoteLocalDataSource
-  end
-  ApiClient --> API[(JSON API)]
-  CaseLocalDataSource --> HiveCases[(Hive: cases_cache)]
-  NoteLocalDataSource --> HiveNotes[(Hive: case_notes)]
-```
-
+## Structure
 ```
 lib/
-├── main.dart             composition root: Hive init, manual dependency injection
-├── app_router.dart       go_router routes ('/' and '/cases/:id')
-├── core/                 shared code: error/ (typed exceptions), network/ (ApiClient, NetworkInfo),
-│                         theme/, utils/
-└── features/cases/
-    ├── domain/           entities (Case, Note, CasesResult), repository contracts, use cases
-    ├── data/             models (JSON), remote data source (HTTP), local data sources (Hive),
-    │                     repository implementations
-    └── presentation/     pages (list, detail, not found) and widgets
+├── main.dart
+├── models/product.dart
+├── data/product_repository.dart      loads the JSON asset
+├── utils/responsive.dart             columnsForWidth()
+├── screens/                          catalogue_screen, product_detail_screen
+└── widgets/                          product_card, product_image, stock_badge, filter_bar
+tool/generate_products.py             sample data generator
+assets/data/products.json             generated sample data
+test/widget_test.dart                 breakpoint and sample data tests
 ```
 
-**Data flow (cases):** `CasesPage` -> `GetActiveCases` -> `CaseRepositoryImpl`
--> `ApiClient` (HTTP) and `CaseLocalDataSource` (Hive).
-**Data flow (notes):** `CaseDetailPage` -> `GetNotes` / `AddNote` ->
-`NoteRepositoryImpl` -> `NoteLocalDataSource` (Hive).
+## Tests
+```bash
+flutter test
+```
 
-**Error handling:** every failure is a typed exception (`NoInternetException`,
-`ServerException`, `RequestTimeoutException`, ...). Nothing returns an empty
-list to hide an error. The UI picks the icon and message from the exception type.
-
-**Mock API:** `https://jsonplaceholder.typicode.com/todos`. `completed == true`
-maps to a closed case, otherwise active. To use the real firm API, change the
-URL in `case_remote_data_source.dart` and the mapping in `case_model.dart`.
-
-## Offline-first sync strategy
-`CaseRepositoryImpl.getActiveCases()`:
-1. Try the API. On success, replace the Hive cache and return fresh data.
-2. On any failure, return the cached data marked `fromCache = true`.
-3. If there is no cache either, throw the original error.
-
-## Trade-offs of the offline-first approach
-- **Data can be stale.** Offline users see the last known state. The banner shows its age, but a case closed on the server stays "active" on the phone until the next successful sync.
-- **Notes are local-only.** They are not sent to a server, are not shared between devices or lawyers, and are lost if the app is uninstalled or its data is cleared. A sync service is the next step.
-- **No conflict resolution yet.** Once notes sync, concurrent edits will need a rule (for example last-write-wins or merging by timestamp).
-- **Fetch-first means a wait on bad networks.** With Wi-Fi connected but no internet, the app waits up to 15 seconds (the API timeout) before showing cached data. A shorter timeout or showing the cache first and refreshing in the background would feel faster, at the cost of more complexity.
-- **The whole list is cached and replaced each time.** Simple and consistent, but it will not scale to very large case lists without pagination or incremental sync.
-- **Local data is not encrypted.** Hive stores plain text. For confidential legal notes, enable `HiveAesCipher` with a key kept in secure storage before real use.
-- **Corrupted storage is wiped.** If a Hive file cannot be opened, the app deletes and recreates it so it can start. For the cases cache this is harmless (it re-downloads); for notes it means data loss.
-- **Navigation passes the case object in memory (`extra`).** Simple, but a deep link or page restore to `/cases/5` shows "Case not found". Loading the case by ID from the cache would fix this.
-- **Hive is in maintenance mode.** It is stable and simple; for new large projects, Drift or Isar-style alternatives are worth reviewing.
-
-## Known limitations
-- Android and iOS only (`ApiClient` uses `dart:io`; not for Flutter web).
-- No automated tests are included yet.
-- No login or user accounts; no editing or deleting of notes.
+## What comes next
+Task 2 adds the Riverpod cart and checkout.
