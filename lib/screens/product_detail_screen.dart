@@ -1,18 +1,20 @@
 // Detail view opened by tapping a product card. On wide screens the image and
 // the details sit side by side (Row); on phones they stack (Column).
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/product.dart';
+import '../providers/cart_provider.dart';
 import '../widgets/product_image.dart';
 import '../widgets/stock_badge.dart';
 
-class ProductDetailScreen extends StatelessWidget {
+class ProductDetailScreen extends ConsumerWidget {
   final Product product;
 
   const ProductDetailScreen({super.key, required this.product});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final image = AspectRatio(
       aspectRatio: 4 / 3,
       child: ClipRRect(
@@ -49,6 +51,23 @@ class ProductDetailScreen extends StatelessWidget {
         Text(
           'Product ID: ${product.id}',
           style: const TextStyle(color: Color(0xFF6B7785)),
+        ),
+        const SizedBox(height: 20),
+        ElevatedButton.icon(
+          onPressed: product.stock == 0
+              ? null
+              : () {
+                  final added = ref.read(cartProvider.notifier).add(product);
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(SnackBar(
+                      content: Text(added
+                          ? '${product.name} added to cart'
+                          : 'No more stock available for ${product.name}'),
+                    ));
+                },
+          icon: const Icon(Icons.add_shopping_cart),
+          label: Text(product.stock == 0 ? 'Out of stock' : 'Add to cart'),
         ),
       ],
     );

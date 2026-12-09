@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../data/product_repository.dart';
 import '../models/product.dart';
 import '../utils/responsive.dart';
+import '../widgets/cart_button.dart';
 import '../widgets/filter_bar.dart';
 import '../widgets/product_card.dart';
 import 'product_detail_screen.dart';
@@ -60,7 +61,10 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('TaskFlow Shop')),
+      appBar: AppBar(
+        title: const Text('TaskFlow Shop'),
+        actions: const [CartButton()],
+      ),
       body: FutureBuilder<List<Product>>(
         future: _productsFuture,
         builder: (context, snapshot) {

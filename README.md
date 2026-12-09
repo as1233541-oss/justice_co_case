@@ -69,5 +69,27 @@ test/widget_test.dart                 breakpoint and sample data tests
 flutter test
 ```
 
+## Cart and checkout (Task 2)
+Cart, totals and checkout form state live in Riverpod providers; the screens
+only read them (no `setState` for this state).
+
+| Provider | What it does |
+|---|---|
+| `cartProvider` | line items, add / change quantity / remove (stock cap) |
+| `totalsProvider` | derived: subtotal, tax (8%), shipping ($5.99, free from $50) |
+| `cartCountProvider` | derived: units in the cart (badge) |
+| `checkoutFormProvider` | address and payment-method fields, validation |
+| `lastOrderProvider` | simulated order confirmation (no payment is taken) |
+
+Flow: product detail, "Add to cart", cart icon (badge), cart screen (quantity
+buttons update the totals instantly), checkout form (values are kept when you go
+back), "Place order", confirmation. Money is handled in integer cents.
+
+The reasoning is in [docs/adr/0001-riverpod-for-cart-and-checkout-state.md](docs/adr/0001-riverpod-for-cart-and-checkout-state.md).
+
+Tests (`flutter test`): `totals_provider_test.dart` proves subtotal, tax and
+shipping for sample carts; `cart_provider_test.dart` and
+`checkout_form_provider_test.dart` cover the cart rules and the form.
+
 ## What comes next
-Task 2 adds the Riverpod cart and checkout.
+Task 3 adds offline order history with a sync queue.

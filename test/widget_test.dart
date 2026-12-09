@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:taskflow_shop/models/product.dart';
 import 'package:taskflow_shop/utils/responsive.dart';
 
@@ -46,7 +45,7 @@ void main() {
     });
 
     test('ids are unique', () {
-      expect(products.map((p) => p.id!).toSet().length, products.length);
+      expect(products.map((p) => p.id).toSet().length, products.length);
     });
   });
 }

@@ -25,5 +25,8 @@ class Product {
         imageUrl: json['image'] as String,
       );
 
+  /// Price in whole cents. All cart maths uses cents to avoid rounding errors.
+  int get priceCents => (price * 100).round();
+
   String get priceLabel => '\$${price.toStringAsFixed(2)}';
 }
