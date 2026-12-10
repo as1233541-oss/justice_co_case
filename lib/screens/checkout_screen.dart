@@ -37,12 +37,44 @@ class CheckoutScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _placeOrder(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+
+    final result = await ref.read(lastOrderProvider.notifier).placeOrder();
+
+    if (result.confirmation != null) {
+      navigator.pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (_) => const OrderConfirmationScreen(),
+        ),
+        (route) => route.isFirst,
+      );
+      return;
+    }
+
+    final message = switch (result.error) {
+      PlaceOrderError.emptyCart => 'Your cart is empty.',
+      PlaceOrderError.invalidAddress =>
+        'Please fix the highlighted address fields.',
+      PlaceOrderError.saveFailed =>
+        'Could not save your order. Please try again.',
+      PlaceOrderError.alreadyPlacing || null => null,
+    };
+    if (message != null) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final form = ref.watch(checkoutFormProvider);
     final notifier = ref.read(checkoutFormProvider.notifier);
     final items = ref.watch(cartProvider);
     final totals = ref.watch(totalsProvider);
+    final isPlacing = ref.watch(isPlacingProvider);
     const heading = TextStyle(fontSize: 18, fontWeight: FontWeight.bold);
 
     return Scaffold(
@@ -110,22 +142,26 @@ class CheckoutScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 TotalsSummary(totals: totals),
                 const SizedBox(height: 24),
+                if (items.isEmpty) ...[
+                  const Text(
+                    'Your cart is empty. Add a product before you place an order.',
+                    style: TextStyle(color: Color(0xFFC62828)),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: items.isEmpty
+                    onPressed: items.isEmpty || isPlacing
                         ? null
-                        : () {
-                            if (!notifier.validate()) return;
-                            ref.read(lastOrderProvider.notifier).placeOrder();
-                            Navigator.of(context).pushAndRemoveUntil(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const OrderConfirmationScreen(),
-                              ),
-                              (route) => route.isFirst,
-                            );
-                          },
-                    child: const Text('Place order'),
+                        : () => _placeOrder(context, ref),
+                    child: isPlacing
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Place order'),
                   ),
                 ),
               ],

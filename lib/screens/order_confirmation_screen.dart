@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/order_provider.dart';
 import '../utils/money.dart';
+import 'order_history_screen.dart';
 
 class OrderConfirmationScreen extends ConsumerWidget {
   const OrderConfirmationScreen({super.key});
@@ -34,11 +35,19 @@ class OrderConfirmationScreen extends ConsumerWidget {
                         '${order.itemCount} items, total ${formatCents(order.totalCents)}'),
                     const SizedBox(height: 8),
                     const Text(
-                      'This is a simulated order. No payment was taken.',
+                      'Saved on this device and queued for sync.\nThis is a simulated order. No payment was taken.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Color(0xFF6B7785)),
                     ),
                     const SizedBox(height: 24),
+                    OutlinedButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                            builder: (_) => const OrderHistoryScreen()),
+                      ),
+                      child: const Text('View order history'),
+                    ),
+                    const SizedBox(height: 8),
                     ElevatedButton(
                       onPressed: () =>
                           Navigator.of(context).popUntil((r) => r.isFirst),

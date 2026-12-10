@@ -91,5 +91,38 @@ Tests (`flutter test`): `totals_provider_test.dart` proves subtotal, tax and
 shipping for sample carts; `cart_provider_test.dart` and
 `checkout_form_provider_test.dart` cover the cart rules and the form.
 
+## Offline order history and sync queue (Task 3)
+When an order is confirmed it is saved on the device in a Hive box (`orders`)
+with `synced = false`. That list is the sync queue and the order history.
+
+- **History works offline.** Screens read the saved orders, never the network. Restart the app with airplane mode on and the orders are still there.
+- **Offline banner.** `connectivity_plus` feeds `isOnlineProvider`; when it is false the order history shows an amber "You are offline" banner.
+- **Pending badge.** Every unsynced order shows an orange "Pending sync" pill; synced ones show a green "Synced" pill. The history icon on the catalogue shows how many orders are pending.
+- **Sync routine** (`lib/providers/sync_provider.dart`). It sends each pending order, oldest first, to the fake endpoint and marks it synced only when the endpoint accepts it. It runs when an order is placed, when the device comes back online, at app start, and when you tap "Sync now".
+- **Fake endpoint** (`lib/data/order_sync_api.dart`). `FakeOrderSyncApi` runs inside the app (about 0.6 s delay) and records the order IDs it accepts, so no server is needed. It rejects empty or zero-value orders. The server icon in the history app bar makes it "go down", so you can see the pending badge while online. To use a real server, implement `OrderSyncApi` with an HTTP POST and return it from `orderSyncApiProvider`.
+
+### Error cases handled
+| Case | What happens |
+|---|---|
+| Empty cart | The "Place order" button is disabled and a red hint explains why. If the order is attempted anyway, `placeOrder()` returns `emptyCart` and nothing is saved. |
+| Invalid address | Name (2+ characters), street, city and postal code (3+ characters) are validated. Errors appear under the fields, a snackbar says "Please fix the highlighted address fields", the cart is kept and nothing is saved. |
+| Duplicate submit | The button shows a spinner and is disabled while saving, and `placeOrder()` itself refuses a second call (`alreadyPlacing`) until the first finishes. After success the cart is empty, so a later repeat is an empty-cart error. Only one order is ever saved. |
+| Local save fails | A snackbar says the order could not be saved; the cart and form are untouched so the customer can try again. |
+| No network | The order is saved and queued; a banner and badge show it; it syncs when the connection returns. |
+| Server down or rejects | The order stays pending; "Sync now" reports how many failed; it is retried on the next sync. |
+
+The same cases are covered by `test/order_flow_test.dart`.
+
+### Try it
+1. Place an order online: the badge shows "Pending sync" for a moment, then "Synced".
+2. Turn on airplane mode, place another order: banner on the history screen, order marked "Pending sync".
+3. Close the app, keep airplane mode on, reopen it: the order is still in the history.
+4. Turn airplane mode off: the order changes to "Synced" on its own.
+
+### Trade-offs
+- `connectivity_plus` says a network is connected, not that the internet works. A failed sync simply leaves the order pending.
+- If the Hive file is corrupted at start-up it is deleted and recreated so the app can run; that would lose saved orders.
+- There is no retry back-off; a pending order is retried on each trigger.
+
 ## What comes next
-Task 3 adds offline order history with a sync queue.
+Task 4 adds widget and integration tests that catch a real cart regression.
