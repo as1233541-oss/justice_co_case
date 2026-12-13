@@ -33,7 +33,10 @@ Future<void> main() async {
 }
 
 class TaskFlowApp extends ConsumerWidget {
-  const TaskFlowApp({super.key});
+  /// The first screen. Tests pass a catalogue wired to a fake product repository.
+  final Widget home;
+
+  const TaskFlowApp({super.key, this.home = const CatalogueScreen()});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,7 +52,7 @@ class TaskFlowApp extends ConsumerWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3B5BDB)),
         scaffoldBackgroundColor: const Color(0xFFF5F6FA),
       ),
-      home: const CatalogueScreen(),
+      home: home,
     );
   }
 }

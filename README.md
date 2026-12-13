@@ -124,5 +124,36 @@ The same cases are covered by `test/order_flow_test.dart`.
 - If the Hive file is corrupted at start-up it is deleted and recreated so the app can run; that would lose saved orders.
 - There is no retry back-off; a pending order is retried on each trigger.
 
+## Tests (Task 4)
+```bash
+flutter test                       # unit + widget tests (no device needed)
+flutter test integration_test      # full flow; needs a connected device or emulator
+```
+For the integration test add `-d <device id>` if more than one device is connected
+(`flutter devices` lists them). It does not run in a web browser because it uses Hive files.
+
+| File | What it checks |
+|---|---|
+| `test/catalogue_grid_test.dart` | grid shows 2 columns at 360 dp, 4 at 800 dp, 5 at 1100 dp; no overflow, also with 1.6x text; search and category filter |
+| `test/cart_quantity_test.dart` | plus and minus change the quantity and the totals instantly; remove; plus is disabled at the stock limit |
+| `test/checkout_validation_test.dart` | empty cart disables "Place order" and shows a hint; an invalid address shows field errors and places nothing |
+| `test/totals_provider_test.dart` | subtotal, tax and shipping for sample carts, including the $50.00 boundary |
+| `test/order_flow_test.dart` | order saved locally, bad-input guards, sync queue |
+| `integration_test/order_flow_test.dart` | catalogue, detail, cart (quantity 2), checkout, confirmed order, history with a pending badge and offline banner |
+
+Tests use fakes from `test/support/fakes.dart`: a fake product list instead of the
+JSON asset, a fake network status, and product addresses that never resolve, so
+nothing touches the internet.
+
+### A real bug caught by a test
+`dart tool/regression_demo.dart` breaks the tax rounding on purpose, records the
+failing test run, restores the code, records the passing run, and writes both
+logs into this section. Run it once and commit the result.
+
+<!-- regression:start -->
+Not captured yet. Run `dart tool/regression_demo.dart` from the project root; it
+replaces this text with the real failing and passing output.
+<!-- regression:end -->
+
 ## What comes next
-Task 4 adds widget and integration tests that catch a real cart regression.
+Task 5 adds the signed release build, measured startup time and the handover package.

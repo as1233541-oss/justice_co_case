@@ -115,7 +115,7 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                '${items.length} products',
+                '${items.length} ${items.length == 1 ? 'product' : 'products'}',
                 style: const TextStyle(fontSize: 13, color: Color(0xFF6B7785)),
               ),
             ],
