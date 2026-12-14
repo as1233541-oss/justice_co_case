@@ -3,7 +3,10 @@
 // Hive storage (in a temporary folder). Only the product list and the network
 // status are faked, so no internet is needed.
 //
-// Run on a connected device or emulator:  flutter test integration_test
+// Run on a connected device or emulator:
+//   flutter test integration_test/catalogue_to_order_test.dart -d <device id>
+// or record the result into the README:
+//   dart tool/run_integration_test.dart <device id>
 import 'dart:io';
 
 import 'package:flutter/material.dart';

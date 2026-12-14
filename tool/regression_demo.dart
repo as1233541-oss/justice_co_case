@@ -94,14 +94,6 @@ Future<void> main() async {
   final section = '''
 Captured on $today with $flutterVersion.
 
-**The bug.** In `lib/models/cart_totals.dart` the `+ 50` that rounds the tax to the
-nearest cent was removed, so the tax was cut off instead of rounded:
-
-```diff
--    final tax = (subtotal * PricingRules.taxPercent + 50) ~/ 100;
-+    final tax = (subtotal * PricingRules.taxPercent) ~/ 100;
-```
-
 **Before the fix: the test fails** (`flutter test test/totals_provider_test.dart`,
 exit code ${before.exitCode}; full log in `docs/regression/before_fix_failing.txt`):
 

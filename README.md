@@ -1,18 +1,50 @@
-# TaskFlow Shop: responsive catalogue
+# TaskFlow Shop
 
-Task 1 of the TaskFlow shopping app: a product catalogue that reflows from
-2 columns on a phone to 4-5 columns on a tablet, with a search field, a
-wrapping category filter, and a product detail view. All products are
-generated sample data.
+A Flutter shopping app for TaskFlow Software: a responsive product catalogue, a
+Riverpod cart and checkout, offline order history with a sync queue, and a test
+suite. All products and orders are generated sample data; no payment is taken.
 
-## Screenshots
-Phone (360 dp wide, 2 columns):
+## Test evidence (read this first)
 
-![Catalogue on a phone](docs/screenshots/phone.png)
+### 1. A deliberately broken totals calculation: test fails, then passes
+**The bug.** In `lib/models/cart_totals.dart` the `+ 50` that rounds the tax to the
+nearest cent is removed, so the tax is cut off instead of rounded:
 
-Tablet (800 dp wide, 4 columns):
+```diff
+-    final tax = (subtotal * PricingRules.taxPercent + 50) ~/ 100;
++    final tax = (subtotal * PricingRules.taxPercent) ~/ 100;
+```
 
-![Catalogue on a tablet](docs/screenshots/tablet.png)
+**What the bug changes** (worked out by hand from the test data, not a log):
+
+| Test in `test/totals_provider_test.dart` | Correct code | With the bug |
+|---|---|---|
+| sample cart below $50: tax in cents | 400 | 399 |
+| sample cart below $50: total in cents | 5996 | 5995 |
+| sample cart above $50: tax in cents | 480 | 479 |
+| sample cart above $50: total in cents | 6476 | 6475 |
+
+**Real test output** (written here by `dart tool/regression_demo.dart`):
+
+<!-- regression:start -->
+Not captured yet. Run `dart tool/regression_demo.dart` from the project root; it
+replaces this text with the real failing and passing output.
+<!-- regression:end -->
+
+### 2. Integration test: catalogue to confirmed order
+The integration test is **`integration_test/catalogue_to_order_test.dart`** (not in
+`test/`). It runs the real app screens and real Hive storage on a device or
+emulator, in this order: catalogue, product detail, add to cart, cart (quantity 2,
+total $49.19), checkout form, place order, confirmation, order history with a
+"Pending sync" badge and an offline banner. Only the product list and the network
+status are faked.
+
+**Real run result** (written here by `dart tool/run_integration_test.dart <device id>`):
+
+<!-- integration:start -->
+Not recorded yet. Run `dart tool/run_integration_test.dart <device id>` (see
+`flutter devices`); it replaces this text with the real result.
+<!-- integration:end -->
 
 ## How to run
 Requirements: Flutter 3.22 or newer.
@@ -25,6 +57,37 @@ flutter run
 Product images load from the internet (picsum.photos). Without a connection a
 placeholder icon is shown instead. Android release builds need the INTERNET
 permission: run `dart tool/add_internet_permission.dart` once after `flutter create .`.
+
+## Tests
+```bash
+flutter test                                                              # unit + widget tests, no device needed
+flutter test integration_test/catalogue_to_order_test.dart -d <device id>  # full flow on a device or emulator
+```
+The integration test does not run in a web browser because it uses Hive files.
+
+| File | Kind | What it checks |
+|---|---|---|
+| `test/catalogue_grid_test.dart` | widget | grid shows 2 columns at 360 dp, 4 at 800 dp, 5 at 1100 dp; no overflow, also with 1.6x text; search and category filter |
+| `test/cart_quantity_test.dart` | widget | plus and minus change the quantity and the totals instantly; remove; plus is disabled at the stock limit |
+| `test/checkout_validation_test.dart` | widget | empty cart disables "Place order" and shows a hint; an invalid address shows field errors and places nothing |
+| `test/totals_provider_test.dart` | unit | subtotal, tax and shipping for sample carts, including the $50.00 boundary |
+| `test/cart_provider_test.dart`, `test/checkout_form_provider_test.dart` | unit | cart rules (stock cap, removal) and form validation |
+| `test/order_placement_test.dart` | unit (providers + fakes) | order saved locally, empty cart / invalid address / double submit guards, sync queue |
+| `test/widget_test.dart` | unit | column breakpoints and the generated sample data |
+| `integration_test/catalogue_to_order_test.dart` | **integration** | the full catalogue-to-order flow described above |
+
+Tests use fakes from `test/support/fakes.dart`: a fake product list instead of the
+JSON asset, a fake network status, and product addresses that never resolve, so
+nothing touches the internet.
+
+## Screenshots
+Phone (360 dp wide, 2 columns):
+
+![Catalogue on a phone](docs/screenshots/phone.png)
+
+Tablet (800 dp wide, 4 columns):
+
+![Catalogue on a tablet](docs/screenshots/tablet.png)
 
 ## Sample data generator
 `assets/data/products.json` (48 products: id, name, category, price, stock,
@@ -49,25 +112,6 @@ catalogue, edit `CATALOGUE` or `SEED` in the script and run it again.
 - **No overflow by design:** the grid gives every card an exact height (`mainAxisExtent`): a 4:3 image plus a text area that grows with the text scale (capped at 1.6x). Names are limited to 2 lines with an ellipsis.
 - The category chips sit in a `Wrap`, so they flow onto more lines instead of overflowing.
 - `ProductCard`, `StockBadge`, `FilterBar` and `Product` have `const` constructors.
-
-## Structure
-```
-lib/
-├── main.dart
-├── models/product.dart
-├── data/product_repository.dart      loads the JSON asset
-├── utils/responsive.dart             columnsForWidth()
-├── screens/                          catalogue_screen, product_detail_screen
-└── widgets/                          product_card, product_image, stock_badge, filter_bar
-tool/generate_products.py             sample data generator
-assets/data/products.json             generated sample data
-test/widget_test.dart                 breakpoint and sample data tests
-```
-
-## Tests
-```bash
-flutter test
-```
 
 ## Cart and checkout (Task 2)
 Cart, totals and checkout form state live in Riverpod providers; the screens
@@ -111,7 +155,7 @@ with `synced = false`. That list is the sync queue and the order history.
 | No network | The order is saved and queued; a banner and badge show it; it syncs when the connection returns. |
 | Server down or rejects | The order stays pending; "Sync now" reports how many failed; it is retried on the next sync. |
 
-The same cases are covered by `test/order_flow_test.dart`.
+The same cases are covered by `test/order_placement_test.dart`.
 
 ### Try it
 1. Place an order online: the badge shows "Pending sync" for a moment, then "Synced".
@@ -124,36 +168,25 @@ The same cases are covered by `test/order_flow_test.dart`.
 - If the Hive file is corrupted at start-up it is deleted and recreated so the app can run; that would lose saved orders.
 - There is no retry back-off; a pending order is retried on each trigger.
 
-## Tests (Task 4)
-```bash
-flutter test                       # unit + widget tests (no device needed)
-flutter test integration_test      # full flow; needs a connected device or emulator
+## Structure
 ```
-For the integration test add `-d <device id>` if more than one device is connected
-(`flutter devices` lists them). It does not run in a web browser because it uses Hive files.
-
-| File | What it checks |
-|---|---|
-| `test/catalogue_grid_test.dart` | grid shows 2 columns at 360 dp, 4 at 800 dp, 5 at 1100 dp; no overflow, also with 1.6x text; search and category filter |
-| `test/cart_quantity_test.dart` | plus and minus change the quantity and the totals instantly; remove; plus is disabled at the stock limit |
-| `test/checkout_validation_test.dart` | empty cart disables "Place order" and shows a hint; an invalid address shows field errors and places nothing |
-| `test/totals_provider_test.dart` | subtotal, tax and shipping for sample carts, including the $50.00 boundary |
-| `test/order_flow_test.dart` | order saved locally, bad-input guards, sync queue |
-| `integration_test/order_flow_test.dart` | catalogue, detail, cart (quantity 2), checkout, confirmed order, history with a pending badge and offline banner |
-
-Tests use fakes from `test/support/fakes.dart`: a fake product list instead of the
-JSON asset, a fake network status, and product addresses that never resolve, so
-nothing touches the internet.
-
-### A real bug caught by a test
-`dart tool/regression_demo.dart` breaks the tax rounding on purpose, records the
-failing test run, restores the code, records the passing run, and writes both
-logs into this section. Run it once and commit the result.
-
-<!-- regression:start -->
-Not captured yet. Run `dart tool/regression_demo.dart` from the project root; it
-replaces this text with the real failing and passing output.
-<!-- regression:end -->
+lib/
+├── main.dart                  app entry, Hive init, ProviderScope
+├── models/                    product, cart item, totals, checkout form, order
+├── data/                      product_repository (JSON asset), order_sync_api (fake endpoint)
+├── providers/                 cart, totals, checkout form, order, order history, sync, network
+├── repositories/              order_repository (Hive)
+├── screens/                   catalogue, product detail, cart, checkout, confirmation, order history
+├── utils/                     responsive columns, money, date format
+└── widgets/                   product card, cart tile, totals summary, badges, banners
+test/                          unit and widget tests (+ support/fakes.dart)
+integration_test/              catalogue_to_order_test.dart
+tool/                          generate_products.py, regression_demo.dart,
+                               run_integration_test.dart, add_internet_permission.dart
+docs/adr/                      architecture decision record (Riverpod)
+docs/regression/, docs/integration/   saved test logs
+assets/data/products.json      generated sample data
+```
 
 ## What comes next
 Task 5 adds the signed release build, measured startup time and the handover package.
