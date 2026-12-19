@@ -35,6 +35,16 @@ Not recorded yet. Follow `docs/DEMO_SCRIPT.md`, upload the video and replace thi
 with its link.
 <!-- recording:end -->
 
+## Startup measurements
+**Method.** Cold start: the installed release APK is force-stopped (`adb shell am force-stop`) and launched with `adb shell am start -W`; `TotalTime` is the time until the first screen is shown. Ten runs, the median is reported. First frame: `flutter run --profile --trace-startup`, which writes `build/start_up_info.json`. Profile mode is used for this part because **DevTools and the Flutter VM service cannot attach to a release build**; profile builds are compiled like release builds, so the numbers are close but not identical. To look at startup in DevTools yourself: `flutter run --profile -d <device id>`, open DevTools, Performance tab, record while restarting the app.
+
+Repeat the whole measurement with `dart tool/measure_startup.dart <device id>` (install the release build first); it fills the table below.
+
+<!-- startup:start -->
+Not measured yet. Run `dart tool/measure_startup.dart <device id>`; it replaces this text with
+the real numbers, the device used and the method.
+<!-- startup:end -->
+
 ## Architecture
 ```
 screens + widgets  ->  Riverpod providers  ->  repositories / data sources  ->  Hive, JSON asset, fake sync API
@@ -126,15 +136,9 @@ Not recorded yet. Run `dart tool/run_integration_test.dart <device id>` (see
 
 Optional hardening: `flutter build apk --release --obfuscate --split-debug-info=build/symbols`. Before the Play Store: change `applicationId` from `com.example...`, raise the version in `pubspec.yaml`, and use Play App Signing.
 
-## Startup measurements
-**Method.** Cold start: the installed release APK is force-stopped (`adb shell am force-stop`) and launched with `adb shell am start -W`; `TotalTime` is the time until the first screen is shown. Ten runs, the median is reported. First frame: `flutter run --profile --trace-startup`, which writes `build/start_up_info.json`. Profile mode is used for this part because **DevTools and the Flutter VM service cannot attach to a release build**; profile builds are compiled like release builds, so the numbers are close but not identical. To look at startup in DevTools yourself: `flutter run --profile -d <device id>`, open DevTools, Performance tab, record while restarting the app.
-
-Repeat the whole measurement with `dart tool/measure_startup.dart <device id>` (install the release build first); it fills the table below.
-
-<!-- startup:start -->
-Not measured yet. Run `dart tool/measure_startup.dart <device id>`; it replaces this text with
-the real numbers, the device used and the method.
-<!-- startup:end -->
+### Without a local Flutter setup: GitHub Actions
+The workflow `.github/workflows/release-evidence.yml` does everything above on GitHub's servers:
+it runs all tests and the regression demo, creates a signing key for the run, builds and verifies the signed release APK, measures startup and runs the integration test on an Android emulator while recording the screen, publishes a GitHub Release with the APK and the recording, and writes the real results into this README and into `docs/`. Start it from the repository's **Actions** tab: *Release evidence*, *Run workflow* (it takes about 30 to 40 minutes). Numbers from this route come from an emulator, which the table in "Startup measurements" says; the APK is signed with a key created for that run. For a long-lived release key, use `tool/setup_release_signing.dart` locally.
 
 ## Security and quality review
 **What is stored on the device.** In the Hive box `orders` (app-private storage, not encrypted): order ID, time, line items (product ID, name, quantity, unit price), totals, customer name, shipping address (street, city, postal code), the payment method *label* (for example "PayPal"), and the synced flag. The product list is a bundled file.
@@ -263,7 +267,9 @@ test/                          unit and widget tests (+ support/fakes.dart)
 integration_test/              catalogue_to_order_test.dart
 tool/                          generate_products.py, add_internet_permission.dart,
                                setup_release_signing.dart, measure_startup.dart,
-                               regression_demo.dart, run_integration_test.dart
+                               regression_demo.dart, run_integration_test.dart,
+                               set_release_links.dart, ci_emulator.sh
+.github/workflows/             release-evidence.yml (builds, tests, measures and records on GitHub)
 docs/                          adr/, release/SIGNING_MANUAL.md, DEMO_SCRIPT.md,
                                regression/, integration/, performance/ (saved logs)
 assets/data/products.json      generated sample data

@@ -50,6 +50,12 @@ Future<void> main(List<String> args) async {
       '${(await run('adb', [...adb, 'shell', 'getprop', name])).stdout}'.trim();
   final model = await prop('ro.product.model');
   final androidVersion = await prop('ro.build.version.release');
+  final isEmulator = await prop('ro.kernel.qemu') == '1' ||
+      model.toLowerCase().contains('sdk') ||
+      model.toLowerCase().contains('emulator');
+  final emulatorNote = isEmulator
+      ? ', Android emulator, so absolute times differ from a real phone'
+      : '';
   final flutterVersion =
       '${(await run('flutter', ['--version'])).stdout}'.trim().split('\n').first;
 
@@ -117,7 +123,7 @@ Future<void> main(List<String> args) async {
 
   final today = DateTime.now().toIso8601String().substring(0, 10);
   final section = '''
-Measured on $today. Device: $model (Android $androidVersion). $flutterVersion.
+Measured on $today. Device: $model (Android $androidVersion$emulatorNote). $flutterVersion.
 
 | Metric | Value | How |
 |---|---|---|
