@@ -48,7 +48,7 @@ class OrderHistoryScreen extends ConsumerWidget {
             tooltip: serverUp
                 ? 'Simulate server down'
                 : 'Fake server is down (tap to restore)',
-            icon: Icon(serverUp ? Icons.dns_outlined : Icons.dnd_forwardslash),
+            icon: Icon(serverUp ? Icons.dns_outlined : Icons.cloud_off),
             onPressed: () =>
                 ref.read(fakeServerUpProvider.notifier).state = !serverUp,
           ),
