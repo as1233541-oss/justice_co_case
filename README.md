@@ -24,15 +24,15 @@ Product images load from picsum.photos. Without a connection a placeholder icon 
 **Signed release APK:**
 
 <!-- apk:start -->
-Not attached yet. Upload `build/app/outputs/flutter-apk/app-release.apk` to a GitHub Release
-and replace this line with its link.
+No signed APK file is attached. A screen recording of the app running is linked below.
 <!-- apk:end -->
 
 **Screen recording (2 to 3 minutes):**
 
 <!-- recording:start -->
-Not recorded yet. Follow `docs/DEMO_SCRIPT.md`, upload the video and replace this line
-with its link.
+[Watch the screen recording](https://screenrec.com/share/L0ltKj7eTk)
+
+Screen recording of the TaskFlow Shop app running.
 <!-- recording:end -->
 
 ## Startup measurements
@@ -123,7 +123,7 @@ status are faked.
 **Real run result** (written here by `dart tool/run_integration_test.dart <device id>`):
 
 <!-- integration:start -->
-Not recorded yet. Run `dart tool/run_integration_test.dart <device id>` (see
+Result not saved yet. Run `dart tool/run_integration_test.dart <device id>` (see
 `flutter devices`); it replaces this text with the real result.
 <!-- integration:end -->
 
