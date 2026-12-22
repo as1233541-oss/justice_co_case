@@ -1,58 +1,48 @@
-// App entry point. Opens the local orders box and starts the app.
+// App entry point. Opens the Hive boxes and hands them to Riverpod.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
-import 'providers/order_history_provider.dart';
-import 'providers/sync_provider.dart';
-import 'screens/catalogue_screen.dart';
-
-const String _ordersBoxName = 'orders';
-
-/// Opens the orders box; if the file is corrupted it is recreated so the app can start.
-Future<Box<String>> _openOrdersBox() async {
-  try {
-    return await Hive.openBox<String>(_ordersBoxName);
-  } catch (_) {
-    await Hive.deleteBoxFromDisk(_ordersBoxName);
-    return Hive.openBox<String>(_ordersBoxName);
-  }
-}
+import 'providers/household_provider.dart';
+import 'providers/sync_status_provider.dart';
+import 'providers/visit_provider.dart';
+import 'screens/dashboard.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Hive.initFlutter();
-  final ordersBox = await _openOrdersBox();
+  final householdBox = await Hive.openBox<String>('households');
+  final visitBox = await Hive.openBox<String>('visits');
+  final pendingBox = await Hive.openBox<String>('pending_sync');
+  final syncedBox = await Hive.openBox<String>('synced_records');
 
   runApp(
     ProviderScope(
-      overrides: [ordersBoxProvider.overrideWithValue(ordersBox)],
-      child: const TaskFlowApp(),
+      overrides: [
+        householdBoxProvider.overrideWithValue(householdBox),
+        visitBoxProvider.overrideWithValue(visitBox),
+        pendingBoxProvider.overrideWithValue(pendingBox),
+        syncedBoxProvider.overrideWithValue(syncedBox),
+      ],
+      child: const SupervisorApp(),
     ),
   );
 }
 
-class TaskFlowApp extends ConsumerWidget {
-  /// The first screen. Tests pass a catalogue wired to a fake product repository.
-  final Widget home;
-
-  const TaskFlowApp({super.key, this.home = const CatalogueScreen()});
+class SupervisorApp extends StatelessWidget {
+  const SupervisorApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Creating the sync provider here keeps background sync running for the
-    // whole app: it syncs at start-up and whenever the device is back online.
-    ref.read(syncProvider);
-
+  Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'TaskFlow Shop',
+      title: 'Supervisor Dashboard',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3B5BDB)),
-        scaffoldBackgroundColor: const Color(0xFFF5F6FA),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1B5E20)),
+        scaffoldBackgroundColor: const Color(0xFFF4F6FA),
       ),
-      home: home,
+      home: const DashboardScreen(),
     );
   }
 }

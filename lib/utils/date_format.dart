@@ -1,4 +1,4 @@
-// "9 Dec, 3:42 PM" style date used in the order history.
+// "21 Dec, 3:42 PM" style date used in the case list.
 String formatDateTime(DateTime d) {
   const months = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',

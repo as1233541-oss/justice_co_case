@@ -1,15 +1,9 @@
 .dart_tool/
+.packages
 build/
+.flutter-plugins
+.flutter-plugins-dependencies
 pubspec.lock
 .idea/
 *.iml
 .DS_Store
-__pycache__/
-
-# Release signing secrets: never commit these
-android/key.properties
-android/*.jks
-android/*.keystore
-*.jks
-*.keystore
-build/symbols/

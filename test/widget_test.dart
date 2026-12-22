@@ -1,51 +1,65 @@
-import 'dart:convert';
+// Unit tests: adding, persisting and removing a household updates the
+// Riverpod provider state (and the Hive box behind it).
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:taskflow_shop/models/product.dart';
-import 'package:taskflow_shop/utils/responsive.dart';
+import 'package:hive/hive.dart';
+import 'package:supervisor_dashboard/models/household.dart';
+import 'package:supervisor_dashboard/providers/household_provider.dart';
 
 void main() {
-  group('columnsForWidth', () {
-    test('phone widths give 2 columns', () {
-      expect(columnsForWidth(360), 2);
-      expect(columnsForWidth(599), 2);
-    });
+  late Directory tempDir;
+  late Box<String> box;
 
-    test('tablet portrait widths give 4 columns', () {
-      expect(columnsForWidth(600), 4);
-      expect(columnsForWidth(899), 4);
-    });
-
-    test('wide tablet widths give 5 columns', () {
-      expect(columnsForWidth(900), 5);
-      expect(columnsForWidth(1280), 5);
-    });
+  setUp(() async {
+    tempDir = Directory.systemTemp.createTempSync('hive_household_test');
+    Hive.init(tempDir.path);
+    box = await Hive.openBox<String>('households');
   });
 
-  group('generated sample data', () {
-    // Tests run from the project root, so this path is relative to it.
-    final raw = File('assets/data/products.json').readAsStringSync();
-    final products = (json.decode(raw) as List<dynamic>)
-        .map((e) => Product.fromJson(e as Map<String, dynamic>))
-        .toList();
+  tearDown(() async {
+    await Hive.close();
+    tempDir.deleteSync(recursive: true);
+  });
 
-    test('has between 40 and 60 products', () {
-      expect(products.length, inInclusiveRange(40, 60));
-    });
+  ProviderContainer makeContainer() {
+    final container = ProviderContainer(
+      overrides: [householdBoxProvider.overrideWithValue(box)],
+    );
+    addTearDown(container.dispose);
+    return container;
+  }
 
-    test('every product has valid fields', () {
-      for (final p in products) {
-        expect(p.name, isNotEmpty);
-        expect(p.category, isNotEmpty);
-        expect(p.price, greaterThan(0));
-        expect(p.stock, greaterThanOrEqualTo(0));
-        expect(p.imageUrl, startsWith('https://picsum.photos/'));
-      }
-    });
+  const household = Household(id: '1', name: 'Khan family', address: 'Street 5');
 
-    test('ids are unique', () {
-      expect(products.map((p) => p.id).toSet().length, products.length);
-    });
+  test('adding a household updates the provider state', () async {
+    final container = makeContainer();
+    expect(container.read(householdProvider), isEmpty);
+
+    await container.read(householdProvider.notifier).add(household);
+
+    final state = container.read(householdProvider);
+    expect(state.length, 1);
+    expect(state.first.name, 'Khan family');
+  });
+
+  test('an added household is saved in Hive and reloaded later', () async {
+    await makeContainer().read(householdProvider.notifier).add(household);
+    expect(box.length, 1);
+
+    final reopened = makeContainer(); // simulates restarting the app
+    expect(reopened.read(householdProvider).single.id, '1');
+  });
+
+  test('removing a household updates the state and Hive', () async {
+    final container = makeContainer();
+    final notifier = container.read(householdProvider.notifier);
+    await notifier.add(household);
+
+    await notifier.remove('1');
+
+    expect(container.read(householdProvider), isEmpty);
+    expect(box.isEmpty, isTrue);
   });
 }

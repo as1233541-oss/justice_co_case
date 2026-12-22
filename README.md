@@ -1,276 +1,102 @@
-# TaskFlow Shop
+# Supervisor Dashboard: case list on Riverpod
 
-A Flutter shopping app for TaskFlow Software: a responsive product catalogue, a
-Riverpod cart and checkout, offline order history with a sync queue, and a test
-suite. All products and orders are generated sample data; no real customer or
-payment is involved.
+A Flutter app for field supervisors. It shows a dashboard (total households, visits
+today, pending sync) and a **case list** of households with their visits, a search
+box, filter chips and a selected-household panel. Households and visits are saved in
+Hive, and every piece of screen state lives in Riverpod providers.
 
-**Contents:** [Quick start](#quick-start) | [Signed APK and demo recording](#signed-apk-and-demo-recording) | [Architecture](#architecture) | [Data regeneration](#data-regeneration) | [Tests](#tests) | [Test evidence](#test-evidence-read-this-first) | [Release build and signing](#release-build-and-signing) | [Startup measurements](#startup-measurements) | [Security and quality review](#security-and-quality-review) | [Known limits](#known-limits-and-what-is-not-done-yet) | [Feature details](#screenshots) | [Project structure](#project-structure)
+## Sample data
+**All data in the app and in the tests is generated sample data.** It comes from
+`lib/data/sample_data.dart`: made-up family names and street names, a fixed random
+seed, so the same call always returns the same households and visits. No real people
+or real addresses are used. In the app, press "Generate sample data" on the dashboard
+to fill the Hive cache.
 
-## Quick start
-Requirements: Flutter 3.22 or newer (Dart 3.3+), Android Studio (for the Android SDK, `adb` and `keytool`), and Python 3 (only to regenerate the sample data).
+## Why Riverpod instead of setState
+- The case list, the dashboard and the selected-household panel all need the same
+  households and visits. With `setState` each screen would keep its own copy, or the
+  data would be passed down through constructors.
+- Filter, search and selection are rules, not drawing. In providers they can be tested
+  with plain unit tests, with no widgets.
+- Derived values (the visit summary of each household, the filtered list) recompute
+  by themselves when the data or the filter changes, so they cannot go out of date.
+- The cached Hive data stays the single source of truth: the providers read it at
+  start-up and write every change back.
+- Cost: one more dependency and a small learning curve (`ref.watch` to rebuild on
+  change, `ref.read` inside button handlers).
 
+## State and who owns it
+| State the case list needs | Provider that owns it |
+|---|---|
+| list of households | `householdProvider` |
+| list of visits | `visitProvider` |
+| active filter chip and search text | `caseFilterProvider` |
+| selected household id | `selectedHouseholdIdProvider` |
+| each household with its visit summary | `caseItemsProvider` (derived) |
+| rows shown in the list | `filteredCasesProvider` (derived) |
+| selected household | `selectedHouseholdProvider` (derived) |
+| visits of the selected household | `selectedVisitsProvider` (derived) |
+
+Nothing is left in `setState`: `lib/screens/case_list_screen.dart` and the widgets it
+uses (`case_tile.dart`, `selected_household_panel.dart`) have no `setState`.
+
+## Providers
+| Provider | Type | Holds | Used by |
+|---|---|---|---|
+| `householdBoxProvider`, `visitBoxProvider` | `Provider<Box<String>>` | the open Hive boxes (set in `main.dart`, replaced in tests) | the repositories |
+| `householdProvider` | `StateNotifierProvider<HouseholdNotifier, List<Household>>` | all households, loaded from Hive at start; `add`, `addAll`, `update`, `remove` also write to Hive | case list, dashboard |
+| `visitProvider` | `StateNotifierProvider<VisitNotifier, List<Visit>>` | all visits, loaded from Hive; `add`, `addAll`, `remove`, `markAllSynced` | case list, dashboard |
+| `caseFilterProvider` | `StateNotifierProvider<CaseFilterNotifier, CaseFilterState>` | the status filter (All, Visited today, Not visited today, Pending sync) and the search text | case list screen |
+| `selectedHouseholdIdProvider` | `StateNotifierProvider<SelectedHouseholdNotifier, String?>` | id of the selected household, or null | case list, details panel |
+| `clockProvider` | `Provider<DateTime Function()>` | what "today" is (replaced by a fixed time in tests) | `caseItemsProvider` |
+| `caseItemsProvider` | `Provider<List<CaseItem>>` | every household with visit count, last visit, pending count, visited today | `filteredCasesProvider` |
+| `filteredCasesProvider` | `Provider<List<CaseItem>>` | the rows after filter and search, sorted by name | case list screen |
+| `selectedHouseholdProvider` | `Provider<Household?>` | the selected household (null if none or deleted) | details panel |
+| `selectedVisitsProvider` | `Provider<List<Visit>>` | its visits, newest first | details panel |
+| `dashboardStatsProvider` | `Provider<DashboardStats>` | dashboard counts | dashboard |
+
+Widgets use `ref.watch(...)` in `build` to redraw when a provider changes, and
+`ref.read(...notifier)` inside button handlers to change state.
+
+## Run
+Requirements: Flutter 3.22 or newer.
 ```bash
-git clone <repository url>
-cd <repository folder>
-flutter create .                          # once: generates android/ and ios/
+flutter create .      # once: generates android/ and ios/
 flutter pub get
-dart tool/add_internet_permission.dart    # once: release builds need the INTERNET permission
-flutter run                               # debug build on a connected device or emulator
+flutter run
 ```
-Product images load from picsum.photos. Without a connection a placeholder icon is shown.
-
-## Signed APK and demo recording
-**Signed release APK:**
-
-<!-- apk:start -->
-No signed APK file is attached. A screen recording of the app running is linked below.
-<!-- apk:end -->
-
-**Screen recording (2 to 3 minutes):**
-
-<!-- recording:start -->
-[Watch the screen recording](https://screenrec.com/share/L0ltKj7eTk)
-
-Screen recording of the TaskFlow Shop app running.
-<!-- recording:end -->
-
-## Startup measurements
-**Method.** Cold start: the installed release APK is force-stopped (`adb shell am force-stop`) and launched with `adb shell am start -W`; `TotalTime` is the time until the first screen is shown. Ten runs, the median is reported. First frame: `flutter run --profile --trace-startup`, which writes `build/start_up_info.json`. Profile mode is used for this part because **DevTools and the Flutter VM service cannot attach to a release build**; profile builds are compiled like release builds, so the numbers are close but not identical. To look at startup in DevTools yourself: `flutter run --profile -d <device id>`, open DevTools, Performance tab, record while restarting the app.
-
-Repeat the whole measurement with `dart tool/measure_startup.dart <device id>` (install the release build first); it fills the table below.
-
-<!-- startup:start -->
-Not measured yet. Run `dart tool/measure_startup.dart <device id>`; it replaces this text with
-the real numbers, the device used and the method.
-<!-- startup:end -->
-
-## Architecture
-```
-screens + widgets  ->  Riverpod providers  ->  repositories / data sources  ->  Hive, JSON asset, fake sync API
-```
-- **Screens and widgets** (`lib/screens`, `lib/widgets`) only draw state and call provider methods. Cart, totals and checkout screens contain no business rules.
-- **Providers** (`lib/providers`) hold all app state: `cartProvider` (line items and stock rules), `totalsProvider` (derived subtotal, tax, shipping), `checkoutFormProvider`, `orderProvider` (placing an order with its guards), `orderHistoryProvider` (saved orders), `syncProvider` (sync queue) and `networkProvider` (connectivity).
-- **Data** (`lib/repositories`, `lib/data`): `OrderRepository` reads and writes the Hive `orders` box; `ProductRepository` reads the bundled JSON; `FakeOrderSyncApi` stands in for a server.
-- **Money** is stored as whole cents, so totals have no floating point errors.
-- The reasoning for choosing Riverpod, its cost and the rejected alternatives are in [docs/adr/0001-riverpod-for-cart-and-checkout-state.md](docs/adr/0001-riverpod-for-cart-and-checkout-state.md).
-
-## Data regeneration
-`assets/data/products.json` (48 sample products: id, name, category, price, stock, image) is generated by a script and committed with it:
-
-```bash
-python3 tool/generate_products.py
-```
-The random seed is fixed, so rerunning writes the same file. To change the catalogue, edit `CATALOGUE` or `SEED` in the script. Orders are not pre-generated: they are created when you place an order in the app and live in the Hive box on the device.
+On the dashboard press **Generate sample data**, then open the list icon (top right) for
+the case list.
 
 ## Tests
 ```bash
-flutter test                                                              # unit + widget tests, no device needed
-flutter test integration_test/catalogue_to_order_test.dart -d <device id>  # full flow on a device or emulator
+flutter test
 ```
-The integration test does not run in a web browser because it uses Hive files.
+`test/case_list_providers_test.dart` covers loading households and visits from Hive,
+the visit summary, every filter, search, filter plus search, selecting and clearing a
+household, deleting the selected household, and adding a visit. Expected values are
+worked out from the raw sample data, not through the providers. The older tests cover
+the household provider, the dashboard counts and the sync status.
 
-| File | Kind | What it checks |
-|---|---|---|
-| `test/catalogue_grid_test.dart` | widget | grid shows 2 columns at 360 dp, 4 at 800 dp, 5 at 1100 dp; no overflow, also with 1.6x text; search and category filter |
-| `test/cart_quantity_test.dart` | widget | plus and minus change the quantity and the totals instantly; remove; plus is disabled at the stock limit |
-| `test/checkout_validation_test.dart` | widget | empty cart disables "Place order" and shows a hint; an invalid address shows field errors and places nothing |
-| `test/totals_provider_test.dart` | unit | subtotal, tax and shipping for sample carts, including the $50.00 boundary |
-| `test/cart_provider_test.dart`, `test/checkout_form_provider_test.dart` | unit | cart rules (stock cap, removal) and form validation |
-| `test/order_placement_test.dart` | unit (providers + fakes) | order saved locally, empty cart / invalid address / double submit guards, sync queue |
-| `test/widget_test.dart` | unit | column breakpoints and the generated sample data |
-| `integration_test/catalogue_to_order_test.dart` | **integration** | the full catalogue-to-order flow described above |
-
-Tests use fakes from `test/support/fakes.dart`: a fake product list instead of the
-JSON asset, a fake network status, and product addresses that never resolve, so
-nothing touches the internet.
-
-## Test evidence (read this first)
-
-### 1. A deliberately broken totals calculation: test fails, then passes
-**The bug.** In `lib/models/cart_totals.dart` the `+ 50` that rounds the tax to the
-nearest cent is removed, so the tax is cut off instead of rounded:
-
-```diff
--    final tax = (subtotal * PricingRules.taxPercent + 50) ~/ 100;
-+    final tax = (subtotal * PricingRules.taxPercent) ~/ 100;
-```
-
-**What the bug changes** (worked out by hand from the test data, not a log):
-
-| Test in `test/totals_provider_test.dart` | Correct code | With the bug |
-|---|---|---|
-| sample cart below $50: tax in cents | 400 | 399 |
-| sample cart below $50: total in cents | 5996 | 5995 |
-| sample cart above $50: tax in cents | 480 | 479 |
-| sample cart above $50: total in cents | 6476 | 6475 |
-
-**Real test output** (written here by `dart tool/regression_demo.dart`):
-
-<!-- regression:start -->
-Not captured yet. Run `dart tool/regression_demo.dart` from the project root; it
-replaces this text with the real failing and passing output.
-<!-- regression:end -->
-
-### 2. Integration test: catalogue to confirmed order
-The integration test is **`integration_test/catalogue_to_order_test.dart`** (not in
-`test/`). It runs the real app screens and real Hive storage on a device or
-emulator, in this order: catalogue, product detail, add to cart, cart (quantity 2,
-total $49.19), checkout form, place order, confirmation, order history with a
-"Pending sync" badge and an offline banner. Only the product list and the network
-status are faked.
-
-**Real run result** (written here by `dart tool/run_integration_test.dart <device id>`):
-
-<!-- integration:start -->
-Result not saved yet. Run `dart tool/run_integration_test.dart <device id>` (see
-`flutter devices`); it replaces this text with the real result.
-<!-- integration:end -->
-
-## Release build and signing
-1. `dart tool/setup_release_signing.dart` creates the signing key `android/upload-keystore.jks` (keytool asks for a password and your details; press RETURN when it asks for the key password), saves the password in `android/key.properties`, and patches `android/app/build.gradle(.kts)` to sign release builds with it. Both secret files are git-ignored. **Keep the key file and password safe and never commit them.** If the script cannot patch Gradle, follow [docs/release/SIGNING_MANUAL.md](docs/release/SIGNING_MANUAL.md).
-2. `flutter build apk --release` writes `build/app/outputs/flutter-apk/app-release.apk`.
-3. Check the signature: `apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk` (in `<android sdk>/build-tools/<version>/`). It must show your upload key, not "Android Debug".
-4. Install it: `flutter install --release -d <device id>`.
-5. Publish it: GitHub, Releases, Draft a new release, attach `app-release.apk`, and link it in "Signed APK and demo recording" above.
-
-Optional hardening: `flutter build apk --release --obfuscate --split-debug-info=build/symbols`. Before the Play Store: change `applicationId` from `com.example...`, raise the version in `pubspec.yaml`, and use Play App Signing.
-
-### Without a local Flutter setup: GitHub Actions
-The workflow `.github/workflows/release-evidence.yml` does everything above on GitHub's servers:
-it runs all tests and the regression demo, creates a signing key for the run, builds and verifies the signed release APK, measures startup and runs the integration test on an Android emulator while recording the screen, publishes a GitHub Release with the APK and the recording, and writes the real results into this README and into `docs/`. Start it from the repository's **Actions** tab: *Release evidence*, *Run workflow* (it takes about 30 to 40 minutes). Numbers from this route come from an emulator, which the table in "Startup measurements" says; the APK is signed with a key created for that run. For a long-lived release key, use `tool/setup_release_signing.dart` locally.
-
-## Security and quality review
-**What is stored on the device.** In the Hive box `orders` (app-private storage, not encrypted): order ID, time, line items (product ID, name, quantity, unit price), totals, customer name, shipping address (street, city, postal code), the payment method *label* (for example "PayPal"), and the synced flag. The product list is a bundled file.
-
-**What is not stored.** Card numbers, CVV, passwords, login tokens, email, phone number, device identifiers or location. The cart and the half-filled checkout form live only in memory and are gone when the app closes. No order data leaves the device: the "server" is a class inside the app.
-
-**What the network is used for.** Only product pictures from the public placeholder service picsum.photos (that service sees the device's IP address).
-
-**Risks in the current version.**
-- The name and address are personal data stored unencrypted. On a rooted device, or through Android backup, they could be read. Fix: `HiveAesCipher` with a key kept in the Android Keystore (`flutter_secure_storage`), and `android:allowBackup="false"`.
-- Totals are calculated on the phone, so a modified app could send a wrong price. A real server must recalculate prices.
-- A corrupted Hive file is deleted at start-up so the app can run, which loses saved orders.
-- Release builds are not obfuscated unless built with `--obfuscate`.
-
-**What a real payment flow would still need.**
-- A payment provider SDK (for example a hosted payment sheet), so card data goes straight to the provider and never touches this app or our server (PCI scope stays minimal).
-- A backend that creates the order, recalculates prices and stock, creates the payment, and confirms it through a signed webhook; the app only shows the result.
-- Idempotency keys so a retry or double tap can never charge twice (the order ID is already unique and the fake endpoint already accepts repeats safely).
-- User login and authorisation, HTTPS only, and server-side validation of every field.
-- Strong customer authentication (3-D Secure), refunds, receipts, and tax rules per region.
-- No personal data in logs; a privacy policy and data retention rules.
-
-**Quality.** Unit, widget and integration tests cover totals, cart rules, checkout validation, order placement guards, the sync queue and the full catalogue-to-order flow (see Tests). Not covered: accessibility audit, localisation, automated CI, iOS and web builds, low-memory and slow-device behaviour.
-
-## Known limits and what is not done yet
-- All data is sample data; there is no real backend. The sync endpoint is a fake inside the app.
-- The cart is not saved between app runs; order history is.
-- Stock is not reduced when an order is placed.
-- Orders cannot be edited, cancelled or deleted.
-- `connectivity_plus` reports that a network is connected, not that the internet works; a failed sync just leaves the order pending, with no retry back-off.
-- Android is the only target that has been built; iOS and web are not tested (the integration test needs a device).
-- Signing uses a local upload key; Play Store setup (Play App Signing, store listing, versioning) is not done.
-- No continuous integration pipeline yet.
-- Startup numbers come from one device; other devices will differ.
-
-## Screenshots
-Phone (360 dp wide, 2 columns):
-
-![Catalogue on a phone](docs/screenshots/phone.png)
-
-Tablet (800 dp wide, 4 columns):
-
-![Catalogue on a tablet](docs/screenshots/tablet.png)
-
-## How the layout works
-| Available width | Columns | Typical device |
-|---|---|---|
-| under 600 dp | 2 | phone |
-| 600 to 899 dp | 4 | tablet, portrait |
-| 900 dp and up | 5 | tablet, landscape |
-
-- `LayoutBuilder` gives the width the grid really has; `columnsForWidth()` in `lib/utils/responsive.dart` turns it into a column count.
-- `MediaQuery` gives the screen width (page padding 12 or 20 dp) and the user's text scale.
-- The grid is a `GridView.builder`, so only visible cards are built.
-- **No overflow by design:** the grid gives every card an exact height (`mainAxisExtent`): a 4:3 image plus a text area that grows with the text scale (capped at 1.6x). Names are limited to 2 lines with an ellipsis.
-- The category chips sit in a `Wrap`, so they flow onto more lines instead of overflowing.
-- `ProductCard`, `StockBadge`, `FilterBar` and `Product` have `const` constructors.
-
-## Cart and checkout (Task 2)
-Cart, totals and checkout form state live in Riverpod providers; the screens
-only read them (no `setState` for this state).
-
-| Provider | What it does |
-|---|---|
-| `cartProvider` | line items, add / change quantity / remove (stock cap) |
-| `totalsProvider` | derived: subtotal, tax (8%), shipping ($5.99, free from $50) |
-| `cartCountProvider` | derived: units in the cart (badge) |
-| `checkoutFormProvider` | address and payment-method fields, validation |
-| `lastOrderProvider` | simulated order confirmation (no payment is taken) |
-
-Flow: product detail, "Add to cart", cart icon (badge), cart screen (quantity
-buttons update the totals instantly), checkout form (values are kept when you go
-back), "Place order", confirmation. Money is handled in integer cents.
-
-The reasoning is in [docs/adr/0001-riverpod-for-cart-and-checkout-state.md](docs/adr/0001-riverpod-for-cart-and-checkout-state.md).
-
-Tests (`flutter test`): `totals_provider_test.dart` proves subtotal, tax and
-shipping for sample carts; `cart_provider_test.dart` and
-`checkout_form_provider_test.dart` cover the cart rules and the form.
-
-## Offline order history and sync queue (Task 3)
-When an order is confirmed it is saved on the device in a Hive box (`orders`)
-with `synced = false`. That list is the sync queue and the order history.
-
-- **History works offline.** Screens read the saved orders, never the network. Restart the app with airplane mode on and the orders are still there.
-- **Offline banner.** `connectivity_plus` feeds `isOnlineProvider`; when it is false the order history shows an amber "You are offline" banner.
-- **Pending badge.** Every unsynced order shows an orange "Pending sync" pill; synced ones show a green "Synced" pill. The history icon on the catalogue shows how many orders are pending.
-- **Sync routine** (`lib/providers/sync_provider.dart`). It sends each pending order, oldest first, to the fake endpoint and marks it synced only when the endpoint accepts it. It runs when an order is placed, when the device comes back online, at app start, and when you tap "Sync now".
-- **Fake endpoint** (`lib/data/order_sync_api.dart`). `FakeOrderSyncApi` runs inside the app (about 0.6 s delay) and records the order IDs it accepts, so no server is needed. It rejects empty or zero-value orders. The server icon in the history app bar makes it "go down", so you can see the pending badge while online. To use a real server, implement `OrderSyncApi` with an HTTP POST and return it from `orderSyncApiProvider`.
-
-### Error cases handled
-| Case | What happens |
-|---|---|
-| Empty cart | The "Place order" button is disabled and a red hint explains why. If the order is attempted anyway, `placeOrder()` returns `emptyCart` and nothing is saved. |
-| Invalid address | Name (2+ characters), street, city and postal code (3+ characters) are validated. Errors appear under the fields, a snackbar says "Please fix the highlighted address fields", the cart is kept and nothing is saved. |
-| Duplicate submit | The button shows a spinner and is disabled while saving, and `placeOrder()` itself refuses a second call (`alreadyPlacing`) until the first finishes. After success the cart is empty, so a later repeat is an empty-cart error. Only one order is ever saved. |
-| Local save fails | A snackbar says the order could not be saved; the cart and form are untouched so the customer can try again. |
-| No network | The order is saved and queued; a banner and badge show it; it syncs when the connection returns. |
-| Server down or rejects | The order stays pending; "Sync now" reports how many failed; it is retried on the next sync. |
-
-The same cases are covered by `test/order_placement_test.dart`.
-
-### Try it
-1. Place an order online: the badge shows "Pending sync" for a moment, then "Synced".
-2. Turn on airplane mode, place another order: banner on the history screen, order marked "Pending sync".
-3. Close the app, keep airplane mode on, reopen it: the order is still in the history.
-4. Turn airplane mode off: the order changes to "Synced" on its own.
-
-### Trade-offs
-- `connectivity_plus` says a network is connected, not that the internet works. A failed sync simply leaves the order pending.
-- If the Hive file is corrupted at start-up it is deleted and recreated so the app can run; that would lose saved orders.
-- There is no retry back-off; a pending order is retried on each trigger.
+### Test output
+<!-- tests:start -->
+Not captured yet. Push this project to GitHub: the "Tests" workflow runs `flutter test`
+and writes the real output here. You can also run `dart tool/capture_test_output.dart`
+on your own computer.
+<!-- tests:end -->
 
 ## Project structure
 ```
 lib/
-├── main.dart                  app entry, Hive init, ProviderScope
-├── models/                    product, cart item, totals, checkout form, order
-├── data/                      product_repository (JSON asset), order_sync_api (fake endpoint)
-├── providers/                 cart, totals, checkout form, order, order history, sync, network
-├── repositories/              order_repository (Hive)
-├── screens/                   catalogue, product detail, cart, checkout, confirmation, order history
-├── utils/                     responsive columns, money, date format
-└── widgets/                   product card, cart tile, totals summary, badges, banners
-test/                          unit and widget tests (+ support/fakes.dart)
-integration_test/              catalogue_to_order_test.dart
-tool/                          generate_products.py, add_internet_permission.dart,
-                               setup_release_signing.dart, measure_startup.dart,
-                               regression_demo.dart, run_integration_test.dart,
-                               set_release_links.dart, ci_emulator.sh
-.github/workflows/             release-evidence.yml (builds, tests, measures and records on GitHub)
-docs/                          adr/, release/SIGNING_MANUAL.md, DEMO_SCRIPT.md,
-                               regression/, integration/, performance/ (saved logs)
-assets/data/products.json      generated sample data
+├── main.dart                     Hive boxes + ProviderScope
+├── data/sample_data.dart         generated sample households and visits
+├── models/                       household, visit, case_item
+├── repositories/                 Hive read/write (only providers call them)
+├── providers/                    household, visit, case_list, dashboard_stats, sync_status
+├── screens/                      dashboard, case_list_screen, sample_data_actions
+├── widgets/                      case_tile, selected_household_panel, sync_status_widget
+└── utils/date_format.dart
+test/                             unit tests
+tool/capture_test_output.dart     writes the test output into this README
+.github/workflows/tests.yml       runs the tests on GitHub
 ```

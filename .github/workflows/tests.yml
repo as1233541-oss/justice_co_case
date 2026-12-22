@@ -1,0 +1,47 @@
+# Runs `flutter test` on GitHub's servers and writes the real output into the
+# README (between the "tests" markers). Runs on every push and from the Actions
+# tab ("Tests" -> "Run workflow"). Pushes made by this workflow do not start it again.
+name: Tests
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the Flutter app folder
+        run: |
+          PUBSPEC=$(find . -maxdepth 3 -name pubspec.yaml -not -path './.git/*' | head -1)
+          echo "APP_DIR=$(dirname "$PUBSPEC")" >> "$GITHUB_ENV"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: stable
+          cache: true
+
+      - name: Install packages
+        working-directory: ${{ env.APP_DIR }}
+        run: flutter pub get
+
+      - name: Run the tests and write the output into the README
+        continue-on-error: true
+        working-directory: ${{ env.APP_DIR }}
+        run: dart tool/capture_test_output.dart
+
+      - name: Commit the output
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md docs
+          git diff --cached --quiet || git commit -m "CI: test output"
+          git pull --rebase || true
+          git push || true
