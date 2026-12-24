@@ -45,6 +45,15 @@ class VisitNotifier extends StateNotifier<List<Visit>> {
     state = [...state, ...added];
   }
 
+  /// Marks one visit as synced (called when the server accepted it).
+  Future<void> markSynced(String id) async {
+    final index = state.indexWhere((v) => v.id == id);
+    if (index == -1 || state[index].synced) return;
+    final updated = state[index].copyWith(synced: true);
+    await _repository.update(updated);
+    state = [for (final v in state) v.id == id ? updated : v];
+  }
+
   /// Marks every pending visit as synced (used after a successful upload).
   Future<void> markAllSynced() async {
     final updated = <Visit>[];

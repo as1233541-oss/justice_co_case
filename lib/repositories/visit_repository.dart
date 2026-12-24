@@ -27,6 +27,17 @@ class VisitRepository {
     return result;
   }
 
+  /// One record by id, or null if it is missing or unreadable.
+  Visit? getById(String id) {
+    final raw = box.get(id);
+    if (raw == null) return null;
+    try {
+      return Visit.fromJson(json.decode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
   // Update
   Future<void> update(Visit visit) =>
       box.put(visit.id, json.encode(visit.toJson()));

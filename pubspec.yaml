@@ -13,6 +13,7 @@ dependencies:
   hive_flutter: ^1.1.0
   riverpod: ^2.6.1
   flutter_riverpod: ^2.6.1
+  http: ^1.2.2
 
 dev_dependencies:
   flutter_test:

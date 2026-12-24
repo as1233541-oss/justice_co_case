@@ -28,6 +28,17 @@ class HouseholdRepository {
     return result;
   }
 
+  /// One record by id, or null if it is missing or unreadable.
+  Household? getById(String id) {
+    final raw = box.get(id);
+    if (raw == null) return null;
+    try {
+      return Household.fromJson(json.decode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
   // Update
   Future<void> update(Household household) =>
       box.put(household.id, json.encode(household.toJson()));

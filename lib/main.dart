@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'providers/household_provider.dart';
-import 'providers/sync_status_provider.dart';
+import 'providers/sync_queue_provider.dart';
 import 'providers/visit_provider.dart';
 import 'screens/dashboard.dart';
 
@@ -13,27 +13,29 @@ Future<void> main() async {
   await Hive.initFlutter();
   final householdBox = await Hive.openBox<String>('households');
   final visitBox = await Hive.openBox<String>('visits');
-  final pendingBox = await Hive.openBox<String>('pending_sync');
-  final syncedBox = await Hive.openBox<String>('synced_records');
+  final syncQueueBox = await Hive.openBox<String>('sync_queue');
 
   runApp(
     ProviderScope(
       overrides: [
         householdBoxProvider.overrideWithValue(householdBox),
         visitBoxProvider.overrideWithValue(visitBox),
-        pendingBoxProvider.overrideWithValue(pendingBox),
-        syncedBoxProvider.overrideWithValue(syncedBox),
+        syncQueueBoxProvider.overrideWithValue(syncQueueBox),
       ],
       child: const SupervisorApp(),
     ),
   );
 }
 
-class SupervisorApp extends StatelessWidget {
+class SupervisorApp extends ConsumerWidget {
   const SupervisorApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Creating the queue here keeps it running for the whole app: it queues every
+    // saved record and retries failed syncs in the background.
+    ref.read(syncQueueProvider);
+
     return MaterialApp(
       title: 'Supervisor Dashboard',
       debugShowCheckedModeBanner: false,

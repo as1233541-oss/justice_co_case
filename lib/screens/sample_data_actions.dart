@@ -7,7 +7,6 @@ import '../data/sample_data.dart';
 import '../models/household.dart';
 import '../models/visit.dart';
 import '../providers/household_provider.dart';
-import '../providers/sync_status_provider.dart';
 import '../providers/visit_provider.dart';
 
 class SampleDataActions extends ConsumerWidget {
@@ -64,13 +63,6 @@ class SampleDataActions extends ConsumerWidget {
                   synced: false,
                 ));
           },
-        ),
-        OutlinedButton.icon(
-          icon: const Icon(Icons.cloud_upload_outlined),
-          label: const Text('Add pending upload'),
-          onPressed: () => ref
-              .read(syncStatusProvider.notifier)
-              .enqueue('record-${DateTime.now().microsecondsSinceEpoch}'),
         ),
         OutlinedButton.icon(
           icon: const Icon(Icons.sync),

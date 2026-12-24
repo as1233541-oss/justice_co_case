@@ -58,11 +58,58 @@ uses (`case_tile.dart`, `selected_household_panel.dart`) have no `setState`.
 Widgets use `ref.watch(...)` in `build` to redraw when a provider changes, and
 `ref.read(...notifier)` inside button handlers to change state.
 
+## Sync queue (Task 2)
+Every household and visit that is saved is added to a sync queue and stays **pending**
+until the server accepts it. A failed send never removes the record from the queue.
+
+### A queue item
+| Field | Meaning |
+|---|---|
+| `id`, `recordId`, `type` | which record it is (`household:h001`, `visit:v0001`) and whether it is a household or a visit |
+| `status` | `pending` (not tried yet), `failed` (the last try failed, it will be retried), `synced` |
+| `attempts` | how many times it was sent |
+| `lastError` | why the last try failed, for example "No internet connection" |
+| `createdAt`, `lastAttemptAt`, `nextAttemptAt`, `syncedAt` | timestamps; `nextAttemptAt` is when the automatic retry is due |
+| `seq` | position in the queue, oldest first |
+
+The queue is saved in the Hive box `sync_queue`, so it survives an app restart.
+
+### How it works
+1. **Saving queues the record.** `syncQueueProvider` listens to `householdProvider` and `visitProvider`. When a household or visit is saved, a `pending` item is appended. A visit that is already marked synced is not queued. Records saved before the queue existed are queued when the app starts.
+2. **Sending** (`SyncQueueNotifier.syncNow` in `lib/services/sync_service.dart`) goes through the queue oldest first, so a household is always sent before the visits saved after it. On success the item becomes `synced` with a timestamp, and a visit's own `synced` flag is set too (so the dashboard "Pending Sync" card follows). On failure the item becomes `failed` with the error, the attempt count and the next retry time.
+3. **A dead network stops the run** right away, so the other records are not tried (no time-out per record). If the server rejects one record, the others are still sent.
+4. **Retry with backoff.** After the n-th failure the wait is 2 s x 2^(n-1), at most 30 s: 2, 4, 8, 16, 30 s. A timer retries by itself, up to 5 attempts per record; after that only **Retry now** tries again. **Retry now** ignores the wait. Only one sync run happens at a time.
+5. **Unsynced records screen** (`lib/screens/unsynced_records_screen.dart`, opened by tapping the grey "Pending uploads" banner on the dashboard): the result and time of the last sync, a **Retry now** button, every waiting record with its status, attempts, last error and next retry time, and the recently synced records with their sync time. The banner also has a **Retry Sync** button.
+
+### The endpoint
+`HttpSyncApi` (`lib/data/sync_api.dart`) posts each record as JSON to
+`https://jsonplaceholder.typicode.com/posts`, a free test API that accepts any JSON.
+With the network off the request fails and the record stays queued. `FakeSyncApi`
+(`lib/data/fake_sync_api.dart`) has the same interface with switches for "offline"
+and "reject this id"; the unit tests use it. "Generate sample data" queues about 30
+records, which are then sent to the test API.
+
+### Worker flow to try
+1. Dashboard: press **Generate sample data** (or open a household in the case list and press **Add visit**).
+2. Turn on airplane mode and add a visit. The banner count goes up; open it: the visit is listed as pending, then failed with "No internet connection" and a next retry time.
+3. Turn airplane mode off and press **Retry now**: the record moves to "Recently synced" with a timestamp, and the last sync result updates.
+
+### Sync queue tests
+`test/sync_queue_test.dart` covers: saved households and visits are queued as pending,
+already-synced visits are not queued, records saved earlier are queued at start-up,
+deleting an unsynced household removes it, queue order, sending in order with a sync
+timestamp, a failed send keeps the record with its error and next retry time, the queue
+survives a restart, a dead network stops the run, a rejected record does not block the
+others, one run at a time, the backoff values (2, 4, 8, 16, 30, 30 s), skipping a record
+until its retry time, the Retry button ignoring the wait, the limit of automatic attempts,
+and a timer-driven retry that ends in `synced`.
+
 ## Run
 Requirements: Flutter 3.22 or newer.
 ```bash
 flutter create .      # once: generates android/ and ios/
 flutter pub get
+dart tool/add_internet_permission.dart   # once: release builds need the INTERNET permission
 flutter run
 ```
 On the dashboard press **Generate sample data**, then open the list icon (top right) for
@@ -76,7 +123,7 @@ flutter test
 the visit summary, every filter, search, filter plus search, selecting and clearing a
 household, deleting the selected household, and adding a visit. Expected values are
 worked out from the raw sample data, not through the providers. The older tests cover
-the household provider, the dashboard counts and the sync status.
+the household provider and the dashboard counts.
 
 ### Test output
 <!-- tests:start -->
@@ -89,11 +136,12 @@ on your own computer.
 ```
 lib/
 ├── main.dart                     Hive boxes + ProviderScope
-├── data/sample_data.dart         generated sample households and visits
 ├── models/                       household, visit, case_item
 ├── repositories/                 Hive read/write (only providers call them)
-├── providers/                    household, visit, case_list, dashboard_stats, sync_status
-├── screens/                      dashboard, case_list_screen, sample_data_actions
+├── services/sync_service.dart    the sync queue: sending, retry with backoff
+├── data/                         sample_data, sync_api (HTTP), fake_sync_api
+├── providers/                    household, visit, case_list, dashboard_stats, sync_queue
+├── screens/                      dashboard, case_list_screen, unsynced_records_screen, sample_data_actions
 ├── widgets/                      case_tile, selected_household_panel, sync_status_widget
 └── utils/date_format.dart
 test/                             unit tests
