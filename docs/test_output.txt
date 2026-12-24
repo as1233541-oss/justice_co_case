@@ -1,0 +1,27 @@
+00:00 +0: loading /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart
+00:00 +0: /home/runner/work/justice_co_case/justice_co_case/test/dashboard_stats_provider_test.dart: dashboard counts come from the household and visit lists
+00:00 +1: /home/runner/work/justice_co_case/justice_co_case/test/dashboard_stats_provider_test.dart: dashboard counts come from the household and visit lists
+00:00 +2: /home/runner/work/justice_co_case/justice_co_case/test/dashboard_stats_provider_test.dart: dashboard counts come from the household and visit lists
+00:00 +3: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: loading households and visits providers start from what is saved in Hive
+00:00 +4: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: loading households and visits every household appears with its visit summary
+00:00 +5: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: filtering the list no filter shows every household, sorted by name
+00:00 +6: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: filtering the list "Visited today" shows only households visited today
+00:00 +7: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: filtering the list "Not visited today" shows the rest
+00:00 +8: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: filtering the list "Pending sync" shows households with an unsynced visit
+00:00 +9: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: filtering the list search matches name or address, ignoring capital letters
+00:00 +10: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: filtering the list a filter and a search work together
+00:00 +11: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: filtering the list reset brings back the full list
+00:00 +12: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: selecting a household nothing is selected at first
+00:00 +13: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: selecting a household selecting a household exposes it and its visits, newest first
+00:00 +14: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: selecting a household selecting another household replaces the selection
+00:00 +15: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: selecting a household clear removes the selection
+00:00 +16: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: selecting a household deleting the selected household clears the selection
+00:00 +17: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: changes show up in the list adding a visit updates the household summary
+00:00 +18: /home/runner/work/justice_co_case/justice_co_case/test/widget_test.dart: adding a household updates the provider state
+00:00 +19: /home/runner/work/justice_co_case/justice_co_case/test/widget_test.dart: an added household is saved in Hive and reloaded later
+00:00 +20: /home/runner/work/justice_co_case/justice_co_case/test/widget_test.dart: removing a household updates the state and Hive
+00:00 +21: /home/runner/work/justice_co_case/justice_co_case/test/sync_status_test.dart: adding a fake record updates the pending count
+00:00 +22: /home/runner/work/justice_co_case/justice_co_case/test/sync_status_test.dart: a record written straight into the Hive box is picked up
+00:01 +23: /home/runner/work/justice_co_case/justice_co_case/test/sync_status_test.dart: Retry Sync moves pending records to synced and clears the queue
+00:01 +24: /home/runner/work/justice_co_case/justice_co_case/test/sync_status_test.dart: Retry Sync with an empty queue moves nothing
+00:01 +25: All tests passed!
