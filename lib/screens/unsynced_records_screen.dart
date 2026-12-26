@@ -27,6 +27,7 @@ class UnsyncedRecordsScreen extends ConsumerWidget {
     final queue = ref.watch(syncQueueProvider);
     final maxAuto = ref.watch(retryPolicyProvider).maxAutoAttempts;
     final unsynced = queue.unsynced;
+    final serverOnline = ref.watch(mockServerOnlineProvider);
     final recent = queue.synced.take(10).toList();
     const heading = TextStyle(fontSize: 16, fontWeight: FontWeight.bold);
 
@@ -40,6 +41,19 @@ class UnsyncedRecordsScreen extends ConsumerWidget {
             syncing: queue.isSyncing,
             canRetry: unsynced.isNotEmpty && !queue.isSyncing,
             onRetry: () => _retry(context, ref),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            margin: EdgeInsets.zero,
+            color: Colors.white,
+            child: SwitchListTile(
+              dense: true,
+              title: const Text('Mock server online'),
+              subtitle: const Text('Turn off to test failed syncs and retries'),
+              value: serverOnline,
+              onChanged: (value) =>
+                  ref.read(mockServerOnlineProvider.notifier).state = value,
+            ),
           ),
           const SizedBox(height: 20),
           Text('Waiting to sync (${unsynced.length})', style: heading),
@@ -102,7 +116,7 @@ class _LastSyncCard extends StatelessWidget {
       title = 'Last sync: ${formatDateTime(run.finishedAt)}';
       detail = run.failed > 0
           ? '${run.synced} synced, ${run.failed} failed (${run.lastError ?? 'error'})'
-          : '${run.synced} synced, no errors';
+          : '${run.synced} synced, no errors${run.conflicts > 0 ? ', ${run.conflicts} conflict(s) resolved' : ''}';
     }
 
     return Card(

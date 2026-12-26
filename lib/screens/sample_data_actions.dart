@@ -40,6 +40,7 @@ class SampleDataActions extends ConsumerWidget {
                   id: _newId(),
                   name: 'Household $count',
                   address: 'Sample address $count',
+                  updatedAt: DateTime.now(),
                 ));
           },
         ),

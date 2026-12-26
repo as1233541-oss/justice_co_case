@@ -1,6 +1,8 @@
 // The endpoint that queued records are sent to.
-// HttpSyncApi posts them to a free test API (jsonplaceholder.typicode.com, which
-// accepts any JSON). FakeSyncApi (fake_sync_api.dart) is the offline stand-in.
+// The app's default is the in-app mock server (fake_sync_api.dart), which keeps
+// the versions it receives so conflicts can happen. HttpSyncApi posts to a free
+// test API instead (jsonplaceholder.typicode.com); it keeps no state, so it
+// never reports a conflict.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -21,9 +23,29 @@ class SyncFailure implements Exception {
   String toString() => message;
 }
 
+/// What the server answered to an upload.
+class SyncUploadResult {
+  /// The server's own version of the record, when it already held one that
+  /// differs from ours; null when there was nothing to compare.
+  final Map<String, dynamic>? serverVersion;
+
+  /// true: the server stored our version. false: the server kept its own, newer one.
+  final bool isAccepted;
+
+  const SyncUploadResult.accepted({this.serverVersion}) : isAccepted = true;
+
+  const SyncUploadResult.rejectedNewer(Map<String, dynamic> this.serverVersion)
+      : isAccepted = false;
+}
+
 abstract class SyncApi {
-  /// Completes normally when the server accepted the record; throws [SyncFailure] otherwise.
-  Future<void> upload(SyncRecordType type, Map<String, dynamic> record);
+  /// Completes when the server answered; throws [SyncFailure] if it could not be reached or refused.
+  /// [baseUpdatedAt] is the updatedAt of the household version this device last synced (null if never).
+  Future<SyncUploadResult> upload(
+    SyncRecordType type,
+    Map<String, dynamic> record, {
+    DateTime? baseUpdatedAt,
+  });
 }
 
 class HttpSyncApi implements SyncApi {
@@ -39,7 +61,11 @@ class HttpSyncApi implements SyncApi {
         endpoint = endpoint ?? Uri.parse('https://jsonplaceholder.typicode.com/posts');
 
   @override
-  Future<void> upload(SyncRecordType type, Map<String, dynamic> record) async {
+  Future<SyncUploadResult> upload(
+    SyncRecordType type,
+    Map<String, dynamic> record, {
+    DateTime? baseUpdatedAt,
+  }) async {
     try {
       final response = await client
           .post(
@@ -51,6 +77,7 @@ class HttpSyncApi implements SyncApi {
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw SyncFailure('Server answered ${response.statusCode}');
       }
+      return const SyncUploadResult.accepted();
     } on SocketException {
       throw const SyncFailure('No internet connection', isConnectionProblem: true);
     } on http.ClientException {

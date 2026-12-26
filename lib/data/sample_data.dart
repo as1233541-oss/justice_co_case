@@ -17,8 +17,13 @@ class SampleData {
   ];
 
   /// [count] households with ids h001, h002, ...
-  static List<Household> households({int count = 20, int seed = 42}) {
+  static List<Household> households({
+    int count = 20,
+    int seed = 42,
+    DateTime? updatedAt,
+  }) {
     final random = Random(seed);
+    final stamp = updatedAt ?? DateTime(2026, 12, 1, 8);
     return [
       for (var i = 1; i <= count; i++)
         Household(
@@ -26,6 +31,7 @@ class SampleData {
           name: '${_families[random.nextInt(_families.length)]} family',
           address:
               '${random.nextInt(90) + 10} ${_streets[random.nextInt(_streets.length)]}',
+          updatedAt: stamp,
         ),
     ];
   }

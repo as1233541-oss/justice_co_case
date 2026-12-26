@@ -19,6 +19,11 @@ class SyncQueueItem {
   final DateTime? nextAttemptAt; // when the automatic retry is due
   final DateTime? syncedAt;
 
+  /// updatedAt of the household version this device last synced. The server
+  /// uses it to tell "a later edit of the version you already have" (normal)
+  /// from "someone else changed it meanwhile" (a conflict).
+  final DateTime? syncedVersion;
+
   const SyncQueueItem({
     required this.id,
     required this.seq,
@@ -32,6 +37,7 @@ class SyncQueueItem {
     this.lastAttemptAt,
     this.nextAttemptAt,
     this.syncedAt,
+    this.syncedVersion,
   });
 
   static String idFor(SyncRecordType type, String recordId) =>
@@ -48,20 +54,25 @@ class SyncQueueItem {
     DateTime? nextAttemptAt,
     bool clearNext = false,
     DateTime? syncedAt,
+    bool clearSyncedAt = false,
+    int? seq,
+    String? label,
+    DateTime? syncedVersion,
   }) =>
       SyncQueueItem(
         id: id,
-        seq: seq,
+        seq: seq ?? this.seq,
         type: type,
         recordId: recordId,
-        label: label,
+        label: label ?? this.label,
         status: status ?? this.status,
         attempts: attempts ?? this.attempts,
         lastError: clearError ? null : (lastError ?? this.lastError),
         createdAt: createdAt,
         lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
         nextAttemptAt: clearNext ? null : (nextAttemptAt ?? this.nextAttemptAt),
-        syncedAt: syncedAt ?? this.syncedAt,
+        syncedAt: clearSyncedAt ? null : (syncedAt ?? this.syncedAt),
+        syncedVersion: syncedVersion ?? this.syncedVersion,
       );
 
   factory SyncQueueItem.fromJson(Map<String, dynamic> json) {
@@ -80,6 +91,7 @@ class SyncQueueItem {
       lastAttemptAt: date('lastAttemptAt'),
       nextAttemptAt: date('nextAttemptAt'),
       syncedAt: date('syncedAt'),
+      syncedVersion: date('syncedVersion'),
     );
   }
 
@@ -96,5 +108,6 @@ class SyncQueueItem {
         'lastAttemptAt': lastAttemptAt?.toIso8601String(),
         'nextAttemptAt': nextAttemptAt?.toIso8601String(),
         'syncedAt': syncedAt?.toIso8601String(),
+        'syncedVersion': syncedVersion?.toIso8601String(),
       };
 }

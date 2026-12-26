@@ -58,6 +58,46 @@ uses (`case_tile.dart`, `selected_household_panel.dart`) have no `setState`.
 Widgets use `ref.watch(...)` in `build` to redraw when a provider changes, and
 `ref.read(...notifier)` inside button handlers to change state.
 
+## Conflict rule (Task 3)
+### The rule in plain words
+1. A household has an `updatedAt` time that is set every time it is edited.
+2. When a household is synced and the server already holds a **different version** of it (a different name or address) that **this device did not sync itself**, compare the two `updatedAt` times. A normal later edit of the version this device already synced is not a conflict: each upload says which version it was based on, and the server only reports a conflict when its version is another one.
+3. The version with the **later `updatedAt` is kept**. It becomes the household's value on the phone and on the server.
+4. The **older version is not thrown away**: it is saved in the **conflict log** (Hive box `conflict_log`) together with the time the conflict was resolved.
+5. Special cases: same name and address means there is no conflict and nothing is logged. Exactly the same `updatedAt` but different content: the server version is kept and the local one is logged. A version with no `updatedAt` counts as the oldest.
+
+Only households can conflict; visits are never edited.
+
+| Situation | Kept | Saved in the conflict log | Household on the phone |
+|---|---|---|---|
+| local edit newer than the server version | local | the server version | unchanged |
+| server version newer | server | the local version | replaced by the server version |
+| same time, different content | server | the local version | replaced by the server version |
+| a later edit of the version this device already synced | not a conflict | nothing | unchanged |
+| same name and address | not a conflict | nothing | unchanged |
+| the server has no copy | not a conflict | nothing | unchanged |
+
+### Where it is in the code
+| Step | Code |
+|---|---|
+| the rule | `ConflictRule.isConflict` and `ConflictRule.resolve` in `lib/services/conflict_rule.dart` |
+| which version an edit is based on | `SyncQueueItem.syncedVersion` (the `updatedAt` this device last synced) is sent as `baseUpdatedAt` with every upload |
+| the sync compares versions | `SyncQueueNotifier.syncNow` in `lib/services/sync_service.dart`: when the server's answer contains a different version of a household, it calls the resolver |
+| apply and log | `ConflictResolver.resolve` in `lib/services/conflict_resolver.dart`: it saves the log entry first (so the older version is safe), then writes the server version into the household if the server won |
+| the conflict log | `ConflictRecord` (kept version, discarded version, winner, reason, time, dismissed) in `lib/models/conflict_record.dart`; `ConflictLogRepository` saves it in Hive; `conflictLogProvider` exposes it |
+| the notice | `HouseholdConflictNotice` on the household details panel (`lib/widgets/conflict_notice.dart`) with "Dismiss" and "View log" (`ConflictLogScreen`) |
+| editing | the edit button on the panel calls `householdEditorProvider`, which sets `updatedAt` and queues the household again |
+| the mock server | `FakeSyncApi` keeps the versions it receives and applies the same rule |
+
+### Try it
+1. Dashboard: **Generate sample data**, open the case list, select a household, and let it sync (or press Retry now on the unsynced records screen).
+2. On the household panel press the **edit** icon and change the name. The household is queued again.
+3. In the **Mock server** section of the panel press **Other device edited it (newer)**. The mock server now holds a newer version.
+4. Open the dashboard banner and press **Retry now**. The newer server version is kept, the panel shows **Conflict resolved** with the kept and the older version, and the older version is in the conflict log. Repeat with **(older)** to see the local edit win.
+
+### Conflict tests
+`test/conflict_test.dart` covers: the newer-wins rule both ways, the tie, a missing `updatedAt`, what counts as a conflict; the log (both versions saved, winner and time, saved in Hive and still there after a restart, the notice per household, dismissing keeps the entry); and the full sync of a household edited on two devices (newer server edit wins and the local edit is logged, newer local edit wins and the server version is logged, no conflict without a server copy or with the same content, an edited household is queued again).
+
 ## Sync queue (Task 2)
 Every household and visit that is saved is added to a sync queue and stays **pending**
 until the server accepts it. A failed send never removes the record from the queue.
@@ -82,17 +122,12 @@ The queue is saved in the Hive box `sync_queue`, so it survives an app restart.
 5. **Unsynced records screen** (`lib/screens/unsynced_records_screen.dart`, opened by tapping the grey "Pending uploads" banner on the dashboard): the result and time of the last sync, a **Retry now** button, every waiting record with its status, attempts, last error and next retry time, and the recently synced records with their sync time. The banner also has a **Retry Sync** button.
 
 ### The endpoint
-`HttpSyncApi` (`lib/data/sync_api.dart`) posts each record as JSON to
-`https://jsonplaceholder.typicode.com/posts`, a free test API that accepts any JSON.
-With the network off the request fails and the record stays queued. `FakeSyncApi`
-(`lib/data/fake_sync_api.dart`) has the same interface with switches for "offline"
-and "reject this id"; the unit tests use it. "Generate sample data" queues about 30
-records, which are then sent to the test API.
+The default endpoint is the **in-app mock server** `FakeSyncApi` (`lib/data/fake_sync_api.dart`). It keeps the households and visits it receives, so a household can already exist on the "server" in a different version, which is what a conflict needs. On the unsynced records screen the **Mock server online** switch makes uploads fail like a dead network, to try failed syncs and retries. `HttpSyncApi` (`lib/data/sync_api.dart`) is the same interface posting to the free test API `jsonplaceholder.typicode.com`; put it in `syncApiProvider` to use the real network (then airplane mode makes syncs fail). It keeps no versions, so it never reports a conflict. The unit tests use `FakeSyncApi` too. "Generate sample data" queues about 30 records, which are sent to the mock server.
 
 ### Worker flow to try
-1. Dashboard: press **Generate sample data** (or open a household in the case list and press **Add visit**).
-2. Turn on airplane mode and add a visit. The banner count goes up; open it: the visit is listed as pending, then failed with "No internet connection" and a next retry time.
-3. Turn airplane mode off and press **Retry now**: the record moves to "Recently synced" with a timestamp, and the last sync result updates.
+1. Dashboard: press **Generate sample data** (or select a household in the case list and press **Add visit**).
+2. Open the grey "Pending uploads" banner and switch **Mock server online** off. Add a visit: it appears as pending, then failed with "No internet connection" and a next retry time.
+3. Switch the server on again and press **Retry now**: the record moves to "Recently synced" with a timestamp, and the last sync result updates.
 
 ### Sync queue tests
 `test/sync_queue_test.dart` covers: saved households and visits are queued as pending,
@@ -127,52 +162,9 @@ the household provider and the dashboard counts.
 
 ### Test output
 <!-- tests:start -->
-Run on 2026-12-24 with Flutter 3.27.4 • channel stable • https://github.com/flutter/flutter.git (`flutter test`).
-Result: **ALL TESTS PASSED** (exit code 0).
-Full log: `docs/test_output.txt`.
-
-```text
-00:00 +0: loading /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart
-00:00 +0: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: sample data is generated the same way every time
-00:00 +1: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: sample data covers every case the filters need
-00:00 +2: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: loading households and visits providers start from what is saved in Hive
-00:00 +3: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: loading households and visits every household appears with its visit summary
-00:00 +4: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: filtering the list no filter shows every household, sorted by name
-00:00 +5: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: filtering the list "Visited today" shows only households visited today
-00:00 +6: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: filtering the list "Not visited today" shows the rest
-00:00 +7: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: filtering the list "Pending sync" shows households with an unsynced visit
-00:00 +8: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: filtering the list search matches name or address, ignoring capital letters
-00:00 +9: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: filtering the list a filter and a search work together
-00:00 +10: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: filtering the list reset brings back the full list
-00:00 +11: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: selecting a household nothing is selected at first
-00:00 +12: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: selecting a household selecting a household exposes it and its visits, newest first
-00:00 +13: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: selecting a household selecting another household replaces the selection
-00:00 +14: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: selecting a household clear removes the selection
-00:00 +15: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: selecting a household deleting the selected household clears the selection
-00:00 +16: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: changes show up in the list adding a visit updates the household summary
-00:00 +17: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: saving adds records to the queue as pending a saved household is queued as pending
-00:00 +18: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: saving adds records to the queue as pending a saved visit is queued as pending
-00:00 +19: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: saving adds records to the queue as pending a visit that is already marked synced is not queued
-00:01 +20: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: saving adds records to the queue as pending records saved before the queue existed are queued at start-up
-00:01 +21: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: saving adds records to the queue as pending deleting an unsynced household removes it from the queue
-00:01 +22: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: queue order records are queued in the order they were saved
-00:01 +23: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: queue order records are sent in that order and marked synced with a timestamp
-00:01 +24: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: failure handling a failed send keeps the record queued with its error and next retry time
-00:01 +25: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: failure handling the queue survives a restart
-00:01 +26: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: failure handling a dead network stops the run, so the other records are not tried
-00:01 +27: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: failure handling a record the server rejects does not block the others
-00:01 +28: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: failure handling only one sync run happens at a time
-00:01 +29: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: retry with backoff the wait doubles after each failure and is capped
-00:01 +30: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: retry with backoff an automatic run skips a record until its retry time has come
-00:01 +31: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: retry with backoff the Retry button ignores the wait
-00:01 +32: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: retry with backoff after the maximum automatic attempts only the Retry button tries again
-00:01 +33: /home/runner/work/justice_co_case/justice_co_case/test/widget_test.dart: adding a household updates the provider state
-00:01 +34: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: retry with backoff a timer retries a failed record by itself and it ends up synced
-00:01 +35: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: retry with backoff a timer retries a failed record by itself and it ends up synced
-00:01 +36: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: retry with backoff a timer retries a failed record by itself and it ends up synced
-00:02 +37: /home/runner/work/justice_co_case/justice_co_case/test/dashboard_stats_provider_test.dart: dashboard counts come from the household and visit lists
-00:02 +38: All tests passed!
-```
+Not captured yet. Push this project to GitHub: the "Tests" workflow runs `flutter test`
+and writes the real output here. You can also run `dart tool/capture_test_output.dart`
+on your own computer.
 <!-- tests:end -->
 
 ## Project structure
@@ -181,10 +173,10 @@ lib/
 ├── main.dart                     Hive boxes + ProviderScope
 ├── models/                       household, visit, case_item
 ├── repositories/                 Hive read/write (only providers call them)
-├── services/sync_service.dart    the sync queue: sending, retry with backoff
+├── services/                     sync_service (queue, retry), conflict_rule, conflict_resolver
 ├── data/                         sample_data, sync_api (HTTP), fake_sync_api
-├── providers/                    household, visit, case_list, dashboard_stats, sync_queue
-├── screens/                      dashboard, case_list_screen, unsynced_records_screen, sample_data_actions
+├── providers/                    household, visit, case_list, dashboard_stats, sync_queue, conflict_log, household_editor
+├── screens/                      dashboard, case_list_screen, unsynced_records_screen, conflict_log_screen, sample_data_actions
 ├── widgets/                      case_tile, selected_household_panel, sync_status_widget
 └── utils/date_format.dart
 test/                             unit tests

@@ -3,6 +3,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
 
+import '../data/fake_sync_api.dart';
 import '../data/sync_api.dart';
 import '../models/household.dart';
 import '../models/retry_policy.dart';
@@ -11,6 +12,7 @@ import '../models/visit.dart';
 import '../repositories/sync_queue_repository.dart';
 import '../services/sync_service.dart';
 import 'case_list_provider.dart' show clockProvider;
+import 'conflict_log_provider.dart';
 import 'household_provider.dart';
 import 'visit_provider.dart';
 
@@ -23,8 +25,18 @@ final syncQueueRepositoryProvider = Provider<SyncQueueRepository>(
   (ref) => SyncQueueRepository(ref.watch(syncQueueBoxProvider)),
 );
 
-/// The endpoint. Tests replace it with a FakeSyncApi.
-final syncApiProvider = Provider<SyncApi>((ref) => HttpSyncApi());
+/// Switch for the mock server: false makes uploads fail like a dead network
+/// (shown as a switch on the unsynced records screen).
+final mockServerOnlineProvider = StateProvider<bool>((ref) => true);
+
+/// The endpoint: the in-app mock server, which keeps the versions it receives so
+/// conflicts can happen. Use HttpSyncApi() here to post to a free test API instead.
+final syncApiProvider = Provider<SyncApi>(
+  (ref) => FakeSyncApi(
+    latency: const Duration(milliseconds: 400),
+    onlineCheck: () => ref.read(mockServerOnlineProvider),
+  ),
+);
 
 final retryPolicyProvider = Provider<RetryPolicy>((ref) => const RetryPolicy());
 
@@ -56,6 +68,15 @@ final syncQueueProvider =
       if (type == SyncRecordType.visit) {
         await ref.read(visitProvider.notifier).markSynced(id);
       }
+    },
+    // Both versions of a household exist: keep the newer edit, log the older one.
+    resolveConflict: (type, local, server) async {
+      if (type != SyncRecordType.household) return false;
+      final record = await ref.read(conflictResolverProvider).resolve(
+            local: Household.fromJson(local),
+            server: Household.fromJson(server),
+          );
+      return record != null;
     },
   );
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import 'providers/conflict_log_provider.dart';
 import 'providers/household_provider.dart';
 import 'providers/sync_queue_provider.dart';
 import 'providers/visit_provider.dart';
@@ -14,6 +15,7 @@ Future<void> main() async {
   final householdBox = await Hive.openBox<String>('households');
   final visitBox = await Hive.openBox<String>('visits');
   final syncQueueBox = await Hive.openBox<String>('sync_queue');
+  final conflictLogBox = await Hive.openBox<String>('conflict_log');
 
   runApp(
     ProviderScope(
@@ -21,6 +23,7 @@ Future<void> main() async {
         householdBoxProvider.overrideWithValue(householdBox),
         visitBoxProvider.overrideWithValue(visitBox),
         syncQueueBoxProvider.overrideWithValue(syncQueueBox),
+        conflictLogBoxProvider.overrideWithValue(conflictLogBox),
       ],
       child: const SupervisorApp(),
     ),

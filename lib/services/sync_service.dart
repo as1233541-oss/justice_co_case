@@ -17,6 +17,7 @@ class SyncRunSummary {
   final int attempted;
   final int synced;
   final int failed;
+  final int conflicts; // households where the conflict rule had to decide
   final String? lastError;
 
   const SyncRunSummary({
@@ -24,6 +25,7 @@ class SyncRunSummary {
     required this.attempted,
     required this.synced,
     required this.failed,
+    this.conflicts = 0,
     this.lastError,
   });
 }
@@ -70,6 +72,11 @@ class SyncQueueNotifier extends StateNotifier<SyncQueueState> {
   final Map<String, dynamic>? Function(SyncRecordType, String) _loadRecord;
   final List<String> Function(SyncRecordType) _recordIdsNeedingSync;
   final Future<void> Function(SyncRecordType, String) _onRecordSynced;
+  final Future<bool> Function(
+    SyncRecordType,
+    Map<String, dynamic>,
+    Map<String, dynamic>,
+  ) _resolveConflict;
   Timer? _timer;
   int _nextSeq = 1;
 
@@ -82,6 +89,11 @@ class SyncQueueNotifier extends StateNotifier<SyncQueueState> {
     required Map<String, dynamic>? Function(SyncRecordType, String) loadRecord,
     required List<String> Function(SyncRecordType) recordIdsNeedingSync,
     required Future<void> Function(SyncRecordType, String) onRecordSynced,
+    required Future<bool> Function(
+      SyncRecordType,
+      Map<String, dynamic>,
+      Map<String, dynamic>,
+    ) resolveConflict,
   })  : _repository = repository,
         _api = api,
         _policy = policy,
@@ -90,6 +102,7 @@ class SyncQueueNotifier extends StateNotifier<SyncQueueState> {
         _loadRecord = loadRecord,
         _recordIdsNeedingSync = recordIdsNeedingSync,
         _onRecordSynced = onRecordSynced,
+        _resolveConflict = resolveConflict,
         super(SyncQueueState(items: repository.getAll())) {
     _nextSeq = state.items.fold<int>(0, (max, i) => math.max(max, i.seq)) + 1;
     _reconcile();
@@ -141,6 +154,28 @@ class SyncQueueNotifier extends StateNotifier<SyncQueueState> {
       }
     }
     if (changed) _scheduleNext();
+  }
+
+  /// A record that was edited after it was saved: send it (again).
+  void markEdited(SyncRecordType type, String recordId) {
+    final existing = _find(type, recordId);
+    if (existing == null) {
+      _enqueue(type, recordId);
+    } else if (!existing.isUnsynced) {
+      _replace(existing.copyWith(
+        status: SyncStatus.pending,
+        attempts: 0,
+        clearError: true,
+        clearNext: true,
+        clearSyncedAt: true,
+        seq: _nextSeq++,
+        label: _labelFor(type, recordId),
+      ));
+    } else {
+      // Still waiting: the newest version of the record is what will be sent.
+      _replace(existing.copyWith(label: _labelFor(type, recordId)));
+    }
+    _scheduleNext();
   }
 
   SyncQueueItem? _find(SyncRecordType type, String recordId) {
@@ -200,6 +235,11 @@ class SyncQueueNotifier extends StateNotifier<SyncQueueState> {
 
   // ---- syncing ------------------------------------------------------------
 
+  DateTime? _updatedAtOf(Map<String, dynamic> record) {
+    final value = record['updatedAt'];
+    return value is String ? DateTime.tryParse(value) : null;
+  }
+
   bool _isDue(SyncQueueItem item, DateTime now) =>
       item.nextAttemptAt == null || !item.nextAttemptAt!.isAfter(now);
 
@@ -226,6 +266,7 @@ class SyncQueueNotifier extends StateNotifier<SyncQueueState> {
     var attempted = 0;
     var syncedCount = 0;
     var failedCount = 0;
+    var conflictCount = 0;
     String? lastError;
 
     try {
@@ -242,10 +283,29 @@ class SyncQueueNotifier extends StateNotifier<SyncQueueState> {
 
         attempted++;
         Object? failure;
+        SyncUploadResult? result;
         try {
-          await _api.upload(item.type, record);
+          result = await _api.upload(
+            item.type,
+            record,
+            baseUpdatedAt: item.syncedVersion,
+          );
         } catch (error) {
           failure = error;
+        }
+
+        // The server already held a different version of this household:
+        // apply the conflict rule (newer edit kept, older one logged).
+        var hadConflict = false;
+        final serverVersion = result?.serverVersion;
+        if (failure == null &&
+            item.type == SyncRecordType.household &&
+            serverVersion != null) {
+          try {
+            hadConflict = await _resolveConflict(item.type, record, serverVersion);
+          } catch (error) {
+            failure = SyncFailure('Could not save the conflict: $error');
+          }
         }
 
         if (failure == null) {
@@ -257,8 +317,13 @@ class SyncQueueNotifier extends StateNotifier<SyncQueueState> {
             syncedAt: done,
             clearError: true,
             clearNext: true,
+            // the version the server now holds: ours if it took it, else its own
+            syncedVersion: _updatedAtOf(
+              result!.isAccepted ? record : (serverVersion ?? record),
+            ),
           ));
           syncedCount++;
+          if (hadConflict) conflictCount++;
           try {
             await _onRecordSynced(item.type, item.recordId);
           } catch (_) {}
@@ -289,6 +354,7 @@ class SyncQueueNotifier extends StateNotifier<SyncQueueState> {
       attempted: attempted,
       synced: syncedCount,
       failed: failedCount,
+      conflicts: conflictCount,
       lastError: lastError,
     );
     if (mounted) {
