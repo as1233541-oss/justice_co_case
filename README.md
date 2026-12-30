@@ -211,56 +211,56 @@ the household provider and the dashboard counts.
 
 ### Test output
 <!-- tests:start -->
-Run on 2026-12-26 with Flutter 3.27.4 • channel stable • https://github.com/flutter/flutter.git (`flutter test`).
-Result: **ALL TESTS PASSED** (exit code 0).
+Run on 2026-12-30 with Flutter 3.27.4 • channel stable • https://github.com/flutter/flutter.git (`flutter test`).
+Result: **SOME TESTS FAILED** (exit code 1).
 Full log: `docs/test_output.txt`.
 
 ```text
-00:00 +12: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: the conflict log resolving a conflict logs both versions, the winner and the time
-00:00 +13: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: the conflict log resolving a conflict logs both versions, the winner and the time
-00:00 +14: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: the conflict log resolving a conflict logs both versions, the winner and the time
-00:00 +15: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: the conflict log resolving a conflict logs both versions, the winner and the time
-00:00 +16: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: filtering the list a filter and a search work together
-00:00 +17: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: the conflict log when the local edit is newer, the household stays as it is
-00:00 +18: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: the conflict log when the local edit is newer, the household stays as it is
-00:00 +19: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: the conflict log when the local edit is newer, the household stays as it is
-00:00 +20: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: the conflict log when the local edit is newer, the household stays as it is
-00:00 +21: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: selecting a household selecting another household replaces the selection
-00:00 +22: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: the conflict log identical content is no conflict and nothing is logged
-00:00 +23: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: the conflict log identical content is no conflict and nothing is logged
-00:00 +24: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: the conflict log identical content is no conflict and nothing is logged
-00:00 +25: /home/runner/work/justice_co_case/justice_co_case/test/case_list_providers_test.dart: changes show up in the list adding a visit updates the household summary
-00:00 +26: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: the conflict log the log is saved in Hive and survives a restart
-00:00 +27: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: the conflict log the notice shows the newest open conflict of that household only
-00:00 +28: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: the conflict log dismissing closes the notice but keeps the log entry
-00:00 +29: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: syncing a household edited on two devices the newer edit from the other device wins and the local edit is logged
-00:00 +30: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: syncing a household edited on two devices when the local edit is newer it wins and the older server version is logged
-00:01 +31: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: syncing a household edited on two devices no conflict when the server has no copy of the household
-00:01 +32: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: syncing a household edited on two devices no conflict when the server copy has the same name and address
-00:01 +33: /home/runner/work/justice_co_case/justice_co_case/test/conflict_test.dart: syncing a household edited on two devices a later edit of a version this device already synced is not a conflict
-00:01 +34: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: saving adds records to the queue as pending a saved household is queued as pending
-00:01 +35: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: saving adds records to the queue as pending a saved household is queued as pending
-00:01 +36: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: saving adds records to the queue as pending a saved visit is queued as pending
-00:01 +37: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: saving adds records to the queue as pending a visit that is already marked synced is not queued
-00:01 +38: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: saving adds records to the queue as pending records saved before the queue existed are queued at start-up
-00:01 +39: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: saving adds records to the queue as pending deleting an unsynced household removes it from the queue
-00:01 +40: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: queue order records are queued in the order they were saved
-00:01 +41: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: queue order records are sent in that order and marked synced with a timestamp
-00:01 +42: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: failure handling a failed send keeps the record queued with its error and next retry time
-00:01 +43: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: failure handling the queue survives a restart
-00:01 +44: /home/runner/work/justice_co_case/justice_co_case/test/widget_test.dart: adding a household updates the provider state
-00:01 +45: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: failure handling a dead network stops the run, so the other records are not tried
-00:01 +46: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: failure handling a dead network stops the run, so the other records are not tried
-00:01 +47: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: failure handling a dead network stops the run, so the other records are not tried
-00:02 +48: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: failure handling a record the server rejects does not block the others
-00:02 +49: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: failure handling only one sync run happens at a time
-00:02 +50: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: retry with backoff the wait doubles after each failure and is capped
-00:02 +51: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: retry with backoff an automatic run skips a record until its retry time has come
-00:02 +52: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: retry with backoff the Retry button ignores the wait
-00:02 +53: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: retry with backoff after the maximum automatic attempts only the Retry button tries again
-00:02 +54: /home/runner/work/justice_co_case/justice_co_case/test/sync_queue_test.dart: retry with backoff a timer retries a failed record by itself and it ends up synced
-00:02 +55: /home/runner/work/justice_co_case/justice_co_case/test/dashboard_stats_provider_test.dart: dashboard counts come from the household and visit lists
-00:02 +56: All tests passed!
+  creator: Row ← Padding ← Listener ← RawGestureDetector ← GestureDetector ← Semantics ←
+    DefaultSelectionStyle ← Builder ← MouseRegion ← Semantics ← _FocusInheritedScope ← Focus ← ⋯
+  parentData: offset=Offset(16.0, 12.0) (can use size)
+  constraints: BoxConstraints(0.0<=w<=264.0, 0.0<=h<=Infinity)
+  size: Size(264.0, 727.0)
+  direction: horizontal
+  mainAxisAlignment: start
+  mainAxisSize: max
+  crossAxisAlignment: center
+  textDirection: rtl
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TextWidgetFinder:<Found 0 widgets with text "غیر سنک شدہ ریکارڈ": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///home/runner/work/justice_co_case/justice_co_case/test/localization_test.dart:188:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:189:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1027:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///home/runner/work/justice_co_case/justice_co_case/test/localization_test.dart line 188
+The test description was:
+  Urdu labels, right to left, no overflow on a 320 dp phone
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following message was thrown:
+Multiple exceptions (2) were detected during the running of the current test, and at least one was
+unexpected.
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:05 +70 -5: /home/runner/work/justice_co_case/justice_co_case/test/localization_test.dart: unsynced records screen Urdu labels, right to left, no overflow on a 320 dp phone [E]
+  Test failed. See exception logs above.
+  The test description was: Urdu labels, right to left, no overflow on a 320 dp phone
+  
+00:05 +70 -5: Some tests failed.
 ```
 <!-- tests:end -->
 
