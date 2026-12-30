@@ -220,7 +220,7 @@ class SyncQueueNotifier extends StateNotifier<SyncQueueState> {
     if (record == null) return '${type.name} $recordId';
     if (type == SyncRecordType.household) return record['name'] as String;
     final when = (record['visitedAt'] as String).substring(0, 10);
-    return 'Visit on $when';
+    return when; // the screens add the words ("Visit on ...") in the chosen language
   }
 
   // A failed write is not fatal: the next start-up queues the record again.

@@ -11,8 +11,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../dashboard/stat_card.dart';
 import '../providers/dashboard_stats_provider.dart';
 import '../widgets/sync_status_widget.dart';
+import '../l10n/app_strings.dart';
 import 'case_list_screen.dart';
 import 'sample_data_actions.dart';
+import 'settings_screen.dart';
 
 /// Sizes and spacing used for one screen-width range.
 class _Metrics {
@@ -74,6 +76,7 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stats = ref.watch(dashboardStatsProvider);
+    final s = AppStrings.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final m = _metricsFor(width);
     // Small screens use the icon-beside-text (Row) card; others use Column.
@@ -93,11 +96,11 @@ class DashboardScreen extends ConsumerWidget {
     }
 
     final cards = <Widget>[
-      card('Total Households', stats.totalHouseholds, Icons.home_work_outlined,
+      card(s.totalHouseholds, stats.totalHouseholds, Icons.home_work_outlined,
           const Color(0xFF1565C0), const Color(0xFFE3EEFB)),
-      card('Visits Today', stats.visitsToday, Icons.directions_walk,
+      card(s.visitsToday, stats.visitsToday, Icons.directions_walk,
           const Color(0xFF2E7D32), const Color(0xFFE5F3E6)),
-      card('Pending Sync', stats.pendingSync, Icons.sync_problem_outlined,
+      card(s.pendingSyncCard, stats.pendingSync, Icons.sync_problem_outlined,
           const Color(0xFFEF6C00), const Color(0xFFFFF0E0)),
     ];
 
@@ -128,13 +131,20 @@ class DashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Supervisor Dashboard'),
+        title: Text(s.appTitle),
         actions: [
           IconButton(
-            tooltip: 'Case list',
+            tooltip: s.caseListTooltip,
             icon: const Icon(Icons.list_alt),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const CaseListScreen()),
+            ),
+          ),
+          IconButton(
+            tooltip: s.settingsTitle,
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
             ),
           ),
         ],
@@ -149,7 +159,7 @@ class DashboardScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Overview',
+                    s.overview,
                     style: TextStyle(
                       fontSize: m.titleSize,
                       fontWeight: FontWeight.bold,
@@ -157,9 +167,9 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'Showing sample data',
-                    style: TextStyle(fontSize: 14, color: Color(0xFF6B7785)),
+                  Text(
+                    s.sampleDataNote,
+                    style: const TextStyle(fontSize: 14, color: Color(0xFF6B7785)),
                   ),
                   SizedBox(height: m.gap + 4),
                   Flex(

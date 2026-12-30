@@ -1,29 +1,35 @@
 // Unsynced records: what is still waiting to be sent (with attempts, last error
 // and next retry), the result of the last sync, a Retry now button, and the
-// records that were synced recently, each with its sync time.
+// records that were synced recently, each with its sync time. Text is localised
+// and the layout flips to right-to-left in Urdu.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/app_strings.dart';
 import '../models/sync_queue_item.dart';
 import '../providers/sync_queue_provider.dart';
 import '../services/sync_service.dart';
-import '../utils/date_format.dart';
 import '../widgets/sync_result_snackbar.dart';
+
+String _labelOf(AppStrings s, SyncQueueItem item) =>
+    item.type == SyncRecordType.visit ? s.visitOnDate(item.label) : item.label;
 
 class UnsyncedRecordsScreen extends ConsumerWidget {
   const UnsyncedRecordsScreen({super.key});
 
   Future<void> _retry(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
+    final s = AppStrings.of(context);
     final summary =
         await ref.read(syncQueueProvider.notifier).syncNow(manual: true);
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(syncResultSnackBar(summary));
+      ..showSnackBar(syncResultSnackBar(summary, s));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = AppStrings.of(context);
     final queue = ref.watch(syncQueueProvider);
     final maxAuto = ref.watch(retryPolicyProvider).maxAutoAttempts;
     final unsynced = queue.unsynced;
@@ -32,7 +38,7 @@ class UnsyncedRecordsScreen extends ConsumerWidget {
     const heading = TextStyle(fontSize: 16, fontWeight: FontWeight.bold);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Unsynced records')),
+      appBar: AppBar(title: Text(s.unsyncedTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -48,30 +54,28 @@ class UnsyncedRecordsScreen extends ConsumerWidget {
             color: Colors.white,
             child: SwitchListTile(
               dense: true,
-              title: const Text('Mock server online'),
-              subtitle: const Text('Turn off to test failed syncs and retries'),
+              title: Text(s.mockServerOnline),
+              subtitle: Text(s.mockServerHint),
               value: serverOnline,
               onChanged: (value) =>
                   ref.read(mockServerOnlineProvider.notifier).state = value,
             ),
           ),
           const SizedBox(height: 20),
-          Text('Waiting to sync (${unsynced.length})', style: heading),
+          Text(s.waitingToSync(unsynced.length), style: heading),
           const SizedBox(height: 8),
           if (unsynced.isEmpty)
-            const Text('Everything is synced.',
-                style: TextStyle(color: Color(0xFF6B7785))),
+            Text(s.everythingSynced, style: const TextStyle(color: Color(0xFF6B7785))),
           for (final item in unsynced)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: _QueueTile(item: item, autoRetriesLeft: item.attempts < maxAuto),
             ),
           const SizedBox(height: 16),
-          Text('Recently synced (${recent.length})', style: heading),
+          Text(s.recentlySynced(recent.length), style: heading),
           const SizedBox(height: 8),
           if (recent.isEmpty)
-            const Text('Nothing has been synced yet.',
-                style: TextStyle(color: Color(0xFF6B7785))),
+            Text(s.nothingSyncedYet, style: const TextStyle(color: Color(0xFF6B7785))),
           for (final item in recent)
             Card(
               margin: const EdgeInsets.only(bottom: 8),
@@ -79,9 +83,9 @@ class UnsyncedRecordsScreen extends ConsumerWidget {
               child: ListTile(
                 dense: true,
                 leading: const Icon(Icons.check_circle, color: Color(0xFF2E7D32)),
-                title: Text(item.label),
+                title: Text(_labelOf(s, item)),
                 subtitle: Text(
-                  'Synced ${item.syncedAt == null ? '' : formatDateTime(item.syncedAt!)}',
+                  s.syncedOn(item.syncedAt == null ? '' : s.formatDateTime(item.syncedAt!)),
                 ),
               ),
             ),
@@ -106,17 +110,18 @@ class _LastSyncCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final run = this.run;
     final String title;
     final String detail;
     if (run == null) {
-      title = 'No sync attempt yet';
-      detail = 'Records are sent automatically; you can also press Retry now.';
+      title = s.noSyncYet;
+      detail = s.syncHint;
     } else {
-      title = 'Last sync: ${formatDateTime(run.finishedAt)}';
+      title = s.lastSync(s.formatDateTime(run.finishedAt));
       detail = run.failed > 0
-          ? '${run.synced} synced, ${run.failed} failed (${run.lastError ?? 'error'})'
-          : '${run.synced} synced, no errors${run.conflicts > 0 ? ', ${run.conflicts} conflict(s) resolved' : ''}';
+          ? s.syncFailedSummary(run.synced, run.failed, s.errorText(run.lastError ?? ''))
+          : s.syncOkSummary(run.synced, run.conflicts);
     }
 
     return Card(
@@ -131,12 +136,10 @@ class _LastSyncCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title,
-                      style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.bold)),
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
                   Text(detail,
-                      style: const TextStyle(
-                          fontSize: 13, color: Color(0xFF6B7785))),
+                      style: const TextStyle(fontSize: 13, color: Color(0xFF6B7785))),
                 ],
               ),
             ),
@@ -149,7 +152,7 @@ class _LastSyncCard extends StatelessWidget {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Retry now'),
+                  : Text(s.retryNow),
             ),
           ],
         ),
@@ -166,6 +169,7 @@ class _QueueTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final failed = item.status == SyncStatus.failed;
     final color = failed ? const Color(0xFFC62828) : const Color(0xFFEF6C00);
     final background = failed ? const Color(0xFFFDECEC) : const Color(0xFFFFF0E0);
@@ -189,7 +193,7 @@ class _QueueTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(item.label,
+                  child: Text(_labelOf(s, item),
                       style: const TextStyle(fontWeight: FontWeight.w600)),
                 ),
                 Container(
@@ -199,30 +203,29 @@ class _QueueTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    failed ? 'Failed' : 'Pending',
-                    style: TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w600, color: color),
+                    failed ? s.statusFailed : s.statusPending,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 6),
             Text(
-              'Queued ${formatDateTime(item.createdAt)}  |  Attempts: ${item.attempts}',
+              s.queuedAttempts(s.formatDateTime(item.createdAt), item.attempts),
               style: const TextStyle(fontSize: 12, color: Color(0xFF6B7785)),
             ),
             if (item.lastError != null)
-              Text('Last error: ${item.lastError}',
+              Text(s.lastErrorLabel(s.errorText(item.lastError!)),
                   style: TextStyle(fontSize: 12, color: color)),
             if (failed && autoRetriesLeft && item.nextAttemptAt != null)
               Text(
-                'Next automatic retry: ${formatDateTime(item.nextAttemptAt!)}',
+                s.nextRetry(s.formatDateTime(item.nextAttemptAt!)),
                 style: const TextStyle(fontSize: 12, color: Color(0xFF6B7785)),
               ),
             if (failed && !autoRetriesLeft)
-              const Text(
-                'Automatic retries used up. Press Retry now.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF6B7785)),
+              Text(
+                s.retriesUsedUp,
+                style: const TextStyle(fontSize: 12, color: Color(0xFF6B7785)),
               ),
           ],
         ),

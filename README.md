@@ -139,6 +139,55 @@ others, one run at a time, the backoff values (2, 4, 8, 16, 30, 30 s), skipping 
 until its retry time, the Retry button ignoring the wait, the limit of automatic attempts,
 and a timer-driven retry that ends in `synced`.
 
+## Localisation: English and Urdu (Task 4)
+The app opens in English. In **Settings** (gear icon on the dashboard) the worker picks
+**English** or **اردو**; all labels change at once, the layout flips to right-to-left in
+Urdu, and the choice is saved in Hive, so it is still there after a restart. All data in
+the app and in the tests is generated sample data.
+
+### The localisation files
+| File | What it is |
+|---|---|
+| `lib/l10n/app_strings.dart` | `AppStrings`: the list of every visible string (one member each), the delegate, the supported locales, and the date formatting shared by both languages |
+| `lib/l10n/app_strings_en.dart` | the English text for every member |
+| `lib/l10n/app_strings_ur.dart` | the Urdu text for every member |
+| `lib/providers/language_provider.dart` | `languageProvider`: the current `Locale` ("en" or "ur"), started from the saved choice and saved on every change |
+| `lib/repositories/settings_repository.dart` | reads and writes the choice in the Hive box `settings` (key `language`) |
+| `lib/screens/settings_screen.dart` | the language switch (English / اردو) |
+| `tool/check_strings.py` | checks without a compiler that English, Urdu and the screens agree |
+
+How it works: `main.dart` gives `MaterialApp` the `locale` from `languageProvider`, our
+delegate (`AppStrings.delegate`) and the Flutter ones (`GlobalMaterialLocalizations`,
+`GlobalWidgetsLocalizations`, `GlobalCupertinoLocalizations`, from `flutter_localizations`).
+For Urdu, Flutter sets the text direction to right-to-left, so `Row`, `ListView`, icons and
+text alignment flip by themselves. Screens read text with `final s = AppStrings.of(context);`
+and then `s.caseListTitle`, `s.visitsCount(3)` and so on.
+
+### How to add a new string
+1. Add one member to `AppStrings` in `lib/l10n/app_strings.dart`, for example `String get exportButton;` (or `String exportedCount(int count);` for text with a number).
+2. Add the English text in `app_strings_en.dart`: `String get exportButton => 'Export';`
+3. Add the Urdu text in `app_strings_ur.dart`: `String get exportButton => 'ایکسپورٹ';`
+4. Use it: `Text(AppStrings.of(context).exportButton)`.
+
+If step 2 or 3 is forgotten the app does not compile. `python3 tool/check_strings.py` lists
+anything missing, and any `s.something` that does not exist.
+
+### Right-to-left layout
+- Layouts use widgets that follow the reading direction (`Row`, `Column` with `start`, `Wrap`), symmetric padding, and no hard-coded left or right.
+- Chips, the counters on the case tiles and the filter bar sit in a `Wrap`, so longer Urdu words move to the next line instead of overflowing; long texts are in `Expanded`.
+- The widget tests check the case list and the unsynced records screen in Urdu on a 320 dp wide phone with no overflow.
+
+### What is not translated
+Household names, addresses and the generated sample data stay as they are (they are data).
+Error messages from the sync service are translated when they are one of the known ones
+(no internet, rejected, time-out). Dates use Urdu month names and صبح / شام; numbers stay
+in Western digits. The Urdu letters use the phone's own font.
+
+### Localisation tests
+- `test/localization_test.dart` (widget tests): the app opens in English and left to right; switching to Urdu in Settings changes the dashboard labels (Total Households, Visits Today, Pending Sync and the title) and flips to right to left; switching back; a saved Urdu choice is used at start-up; the case list labels (title, search hint, filter chips, count) and the household panel in English and Urdu; the unsynced records screen labels in both languages; no overflow at 320 dp.
+- `test/language_provider_test.dart` (real Hive): English by default, the choice is saved, it is remembered after a restart, an unknown saved value falls back to English.
+- `test/app_strings_test.dart`: Urdu and English dates, translated error messages, word forms for counts, and that key labels differ between the languages.
+
 ## Run
 Requirements: Flutter 3.22 or newer.
 ```bash
@@ -220,13 +269,13 @@ Full log: `docs/test_output.txt`.
 lib/
 ├── main.dart                     Hive boxes + ProviderScope
 ├── models/                       household, visit, case_item
+├── l10n/                         app_strings (+ _en, _ur): every visible string
 ├── repositories/                 Hive read/write (only providers call them)
 ├── services/                     sync_service (queue, retry), conflict_rule, conflict_resolver
 ├── data/                         sample_data, sync_api (HTTP), fake_sync_api
-├── providers/                    household, visit, case_list, dashboard_stats, sync_queue, conflict_log, household_editor
-├── screens/                      dashboard, case_list_screen, unsynced_records_screen, conflict_log_screen, sample_data_actions
+├── providers/                    household, visit, case_list, dashboard_stats, sync_queue, conflict_log, household_editor, language
+├── screens/                      dashboard, case_list_screen, unsynced_records_screen, conflict_log_screen, settings_screen, sample_data_actions
 ├── widgets/                      case_tile, selected_household_panel, sync_status_widget
-└── utils/date_format.dart
 test/                             unit tests
 tool/capture_test_output.dart     writes the test output into this README
 .github/workflows/tests.yml       runs the tests on GitHub

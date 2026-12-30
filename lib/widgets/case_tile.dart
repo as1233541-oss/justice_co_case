@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/case_item.dart';
-import '../utils/date_format.dart';
+import '../l10n/app_strings.dart';
 
 class CaseTile extends StatelessWidget {
   final CaseItem item;
@@ -19,6 +19,7 @@ class CaseTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Card(
       margin: EdgeInsets.zero,
       elevation: 1,
@@ -53,25 +54,25 @@ class CaseTile extends StatelessWidget {
                 runSpacing: 4,
                 children: [
                   _Pill(
-                    '${item.visitCount} ${item.visitCount == 1 ? 'visit' : 'visits'}',
+                    s.visitsCount(item.visitCount),
                     const Color(0xFF495057),
                     const Color(0xFFE9ECEF),
                   ),
                   if (item.lastVisit != null)
                     _Pill(
-                      'Last: ${formatDateTime(item.lastVisit!)}',
+                      s.lastVisit(s.formatDateTime(item.lastVisit!)),
                       const Color(0xFF495057),
                       const Color(0xFFE9ECEF),
                     ),
                   if (item.visitedToday)
-                    const _Pill(
-                      'Visited today',
-                      Color(0xFF2E7D32),
-                      Color(0xFFE5F3E6),
+                    _Pill(
+                      s.filterVisitedToday,
+                      const Color(0xFF2E7D32),
+                      const Color(0xFFE5F3E6),
                     ),
                   if (item.pendingSyncCount > 0)
                     _Pill(
-                      '${item.pendingSyncCount} pending sync',
+                      s.pendingSyncCount(item.pendingSyncCount),
                       const Color(0xFFEF6C00),
                       const Color(0xFFFFF0E0),
                     ),

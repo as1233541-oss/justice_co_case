@@ -1,51 +1,50 @@
 // The household details panel: details, edit button, conflict notice, visits,
 // and a small mock-server section for trying the conflict rule. It reads
-// everything from providers, so it needs no state of its own.
+// everything from providers, so it needs no state of its own. Text is localised.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/fake_sync_api.dart';
+import '../l10n/app_strings.dart';
 import '../models/household.dart';
 import '../models/visit.dart';
 import '../providers/case_list_provider.dart';
 import '../providers/household_editor_provider.dart';
 import '../providers/sync_queue_provider.dart';
 import '../providers/visit_provider.dart';
-import '../utils/date_format.dart';
 import 'conflict_notice.dart';
 
 class SelectedHouseholdPanel extends ConsumerWidget {
   const SelectedHouseholdPanel({super.key});
 
-  Future<void> _edit(BuildContext context, WidgetRef ref, Household household) async {
+  Future<void> _edit(
+    BuildContext context,
+    WidgetRef ref,
+    AppStrings s,
+    Household household,
+  ) async {
     final name = TextEditingController(text: household.name);
     final address = TextEditingController(text: household.address);
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Edit household'),
+        title: Text(s.editHousehold),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
-              controller: name,
-              decoration: const InputDecoration(labelText: 'Name'),
-            ),
+            TextField(controller: name, decoration: InputDecoration(labelText: s.nameLabel)),
             const SizedBox(height: 12),
-            TextField(
-              controller: address,
-              decoration: const InputDecoration(labelText: 'Address'),
-            ),
+            TextField(controller: address, decoration: InputDecoration(labelText: s.addressLabel)),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(s.cancel),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Save'),
+            child: Text(s.save),
           ),
         ],
       ),
@@ -64,15 +63,14 @@ class SelectedHouseholdPanel extends ConsumerWidget {
   void _simulateOtherDevice(
     BuildContext context,
     WidgetRef ref,
+    AppStrings s,
     Household household, {
     required bool newer,
   }) {
     final messenger = ScaffoldMessenger.of(context);
     final api = ref.read(syncApiProvider);
     if (api is! FakeSyncApi) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Only available with the mock server.')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(s.mockServerOnly)));
       return;
     }
     api.setServerHousehold(household.copyWith(
@@ -83,27 +81,23 @@ class SelectedHouseholdPanel extends ConsumerWidget {
     ));
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(
-          'The mock server now holds ${newer ? 'a newer' : 'an older'} version '
-          'edited on another device. Edit this household here, then sync.',
-        ),
-      ));
+      ..showSnackBar(SnackBar(content: Text(s.serverHoldsVersion(newer))));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = AppStrings.of(context);
     final household = ref.watch(selectedHouseholdProvider);
     final visits = ref.watch(selectedVisitsProvider);
 
     if (household == null) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(24),
+          padding: const EdgeInsets.all(24),
           child: Text(
-            'Select a household to see its visits.',
+            s.selectHousehold,
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF6B7785)),
+            style: const TextStyle(color: Color(0xFF6B7785)),
           ),
         ),
       );
@@ -124,12 +118,12 @@ class SelectedHouseholdPanel extends ConsumerWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Edit household',
+                tooltip: s.editHousehold,
                 icon: const Icon(Icons.edit_outlined),
-                onPressed: () => _edit(context, ref, household),
+                onPressed: () => _edit(context, ref, s, household),
               ),
               IconButton(
-                tooltip: 'Clear selection',
+                tooltip: s.clearSelection,
                 icon: const Icon(Icons.close),
                 onPressed: () =>
                     ref.read(selectedHouseholdIdProvider.notifier).clear(),
@@ -139,14 +133,14 @@ class SelectedHouseholdPanel extends ConsumerWidget {
           Text(household.address, style: const TextStyle(color: Color(0xFF6B7785))),
           if (household.updatedAt != null)
             Text(
-              'Last edited ${formatDateTime(household.updatedAt!)}',
+              s.lastEdited(s.formatDateTime(household.updatedAt!)),
               style: const TextStyle(fontSize: 12, color: Color(0xFF6B7785)),
             ),
           const SizedBox(height: 12),
           HouseholdConflictNotice(householdId: household.id),
           ElevatedButton.icon(
             icon: const Icon(Icons.add),
-            label: const Text('Add visit'),
+            label: Text(s.addVisit),
             onPressed: () => ref.read(visitProvider.notifier).add(Visit(
                   id: DateTime.now().microsecondsSinceEpoch.toString(),
                   householdId: household.id,
@@ -155,16 +149,16 @@ class SelectedHouseholdPanel extends ConsumerWidget {
                 )),
           ),
           const SizedBox(height: 16),
-          Text('Visits (${visits.length})',
+          Text(s.visitsHeading(visits.length),
               style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          if (visits.isEmpty) const Text('No visits yet.'),
+          if (visits.isEmpty) Text(s.noVisitsYet),
           for (final visit in visits)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
                 children: [
-                  Expanded(child: Text(formatDateTime(visit.visitedAt))),
+                  Expanded(child: Text(s.formatDateTime(visit.visitedAt))),
                   Icon(
                     visit.synced ? Icons.check_circle_outline : Icons.schedule,
                     size: 16,
@@ -173,26 +167,24 @@ class SelectedHouseholdPanel extends ConsumerWidget {
                         : const Color(0xFFEF6C00),
                   ),
                   const SizedBox(width: 4),
-                  Text(visit.synced ? 'Synced' : 'Pending sync',
+                  Text(visit.synced ? s.syncedLabel : s.filterPendingSync,
                       style: const TextStyle(fontSize: 12)),
                 ],
               ),
             ),
           const Divider(height: 28),
-          const Text('Mock server (for trying the conflict rule)',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+          Text(s.mockServerSection,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
           Wrap(
             spacing: 8,
             children: [
               TextButton(
-                onPressed: () =>
-                    _simulateOtherDevice(context, ref, household, newer: true),
-                child: const Text('Other device edited it (newer)'),
+                onPressed: () => _simulateOtherDevice(context, ref, s, household, newer: true),
+                child: Text(s.otherDeviceNewer),
               ),
               TextButton(
-                onPressed: () =>
-                    _simulateOtherDevice(context, ref, household, newer: false),
-                child: const Text('Other device edited it (older)'),
+                onPressed: () => _simulateOtherDevice(context, ref, s, household, newer: false),
+                child: Text(s.otherDeviceOlder),
               ),
             ],
           ),

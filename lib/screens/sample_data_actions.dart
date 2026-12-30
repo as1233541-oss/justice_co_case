@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/sample_data.dart';
+import '../l10n/app_strings.dart';
 import '../models/household.dart';
 import '../models/visit.dart';
 import '../providers/household_provider.dart';
@@ -16,13 +17,14 @@ class SampleDataActions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = AppStrings.of(context);
     return Wrap(
       spacing: 12,
       runSpacing: 8,
       children: [
         FilledButton.icon(
           icon: const Icon(Icons.auto_awesome),
-          label: const Text('Generate sample data'),
+          label: Text(s.generateSampleData),
           onPressed: () async {
             final households = SampleData.households();
             await ref.read(householdProvider.notifier).addAll(households);
@@ -33,7 +35,7 @@ class SampleDataActions extends ConsumerWidget {
         ),
         OutlinedButton.icon(
           icon: const Icon(Icons.add_home_outlined),
-          label: const Text('Add sample household'),
+          label: Text(s.addSampleHousehold),
           onPressed: () {
             final count = ref.read(householdProvider).length + 1;
             ref.read(householdProvider.notifier).add(Household(
@@ -46,15 +48,13 @@ class SampleDataActions extends ConsumerWidget {
         ),
         OutlinedButton.icon(
           icon: const Icon(Icons.directions_walk),
-          label: const Text('Add sample visit'),
+          label: Text(s.addSampleVisit),
           onPressed: () {
             final households = ref.read(householdProvider);
             if (households.isEmpty) {
               ScaffoldMessenger.of(context)
                 ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  const SnackBar(content: Text('Add a household first.')),
-                );
+                ..showSnackBar(SnackBar(content: Text(s.addHouseholdFirst)));
               return;
             }
             ref.read(visitProvider.notifier).add(Visit(
@@ -67,7 +67,7 @@ class SampleDataActions extends ConsumerWidget {
         ),
         OutlinedButton.icon(
           icon: const Icon(Icons.sync),
-          label: const Text('Mark all synced'),
+          label: Text(s.markAllSynced),
           onPressed: () => ref.read(visitProvider.notifier).markAllSynced(),
         ),
       ],

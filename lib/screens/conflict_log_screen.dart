@@ -1,12 +1,12 @@
 // The conflict log: every resolved conflict with the version that was kept and
-// the older version that was saved here.
+// the older version that was saved here. Text is localised.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/app_strings.dart';
 import '../models/conflict_record.dart';
 import '../models/household.dart';
 import '../providers/conflict_log_provider.dart';
-import '../utils/date_format.dart';
 
 class ConflictLogScreen extends ConsumerWidget {
   /// Show only this household's conflicts; null shows all of them.
@@ -16,17 +16,18 @@ class ConflictLogScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = AppStrings.of(context);
     final id = householdId;
     final records = id == null
         ? ref.watch(conflictLogProvider)
         : ref.watch(conflictsForHouseholdProvider(id));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Conflict log')),
+      appBar: AppBar(title: Text(s.conflictLogTitle)),
       body: records.isEmpty
-          ? const Center(
-              child: Text('No conflicts so far.',
-                  style: TextStyle(color: Color(0xFF6B7785))),
+          ? Center(
+              child: Text(s.noConflicts,
+                  style: const TextStyle(color: Color(0xFF6B7785))),
             )
           : ListView.separated(
               padding: const EdgeInsets.all(16),
@@ -43,24 +44,33 @@ class _ConflictTile extends StatelessWidget {
 
   const _ConflictTile({required this.record});
 
-  Widget _version(String title, Household h, Color color) {
+  Widget _version(AppStrings s, String title, Household h, Color color) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title,
-            style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.bold, color: color)),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: color)),
         Text('${h.name}, ${h.address}'),
         Text(
-          'Edited ${h.updatedAt == null ? 'at an unknown time' : formatDateTime(h.updatedAt!)}',
+          s.editedOn(h.updatedAt),
           style: const TextStyle(fontSize: 12, color: Color(0xFF6B7785)),
         ),
       ],
     );
   }
 
+  String _reason(AppStrings s) {
+    if (record.kept.editedAt.isAtSameMomentAs(record.discarded.editedAt)) {
+      return s.reasonTie;
+    }
+    return record.winner == ConflictWinner.local
+        ? s.reasonLocalNewer
+        : s.reasonServerNewer;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final keptLocal = record.winner == ConflictWinner.local;
     return Card(
       margin: EdgeInsets.zero,
@@ -70,19 +80,21 @@ class _ConflictTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Resolved ${formatDateTime(record.resolvedAt)}',
+            Text(s.resolvedAt(s.formatDateTime(record.resolvedAt)),
                 style: const TextStyle(fontWeight: FontWeight.bold)),
-            Text(record.reason,
+            Text(_reason(s),
                 style: const TextStyle(fontSize: 12, color: Color(0xFF6B7785))),
             const SizedBox(height: 8),
             _version(
-              keptLocal ? 'KEPT (this device)' : 'KEPT (server / other device)',
+              s,
+              keptLocal ? s.keptThisDevice : s.keptServer,
               record.kept,
               const Color(0xFF2E7D32),
             ),
             const SizedBox(height: 8),
             _version(
-              keptLocal ? 'OLDER, SAVED HERE (server)' : 'OLDER, SAVED HERE (this device)',
+              s,
+              keptLocal ? s.olderSavedServer : s.olderSavedThisDevice,
               record.discarded,
               const Color(0xFFEF6C00),
             ),

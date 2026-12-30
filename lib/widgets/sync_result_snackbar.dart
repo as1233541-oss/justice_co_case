@@ -1,30 +1,25 @@
-// The message shown after a manual sync: green when it worked, red when some
-// records failed (they stay queued), plain when there was nothing to send.
+// The message shown after a manual sync, in the chosen language: green when it
+// worked, red when some records failed (they stay queued), plain when there
+// was nothing to send.
 import 'package:flutter/material.dart';
 
+import '../l10n/app_strings.dart';
 import '../services/sync_service.dart';
 
-SnackBar syncResultSnackBar(SyncRunSummary summary) {
+SnackBar syncResultSnackBar(SyncRunSummary summary, AppStrings s) {
   if (summary.attempted == 0) {
-    return const SnackBar(content: Text('Nothing to sync.'));
+    return SnackBar(content: Text(s.nothingToSync));
   }
-  final conflictNote = summary.conflicts > 0
-      ? ' ${summary.conflicts} conflict(s) resolved: the newer edit was kept and '
-          'the older version was saved in the conflict log.'
-      : '';
+  final note = summary.conflicts > 0 ? s.conflictsResolvedNote(summary.conflicts) : '';
   if (summary.failed > 0) {
+    final error = s.errorText(summary.lastError ?? '');
     return SnackBar(
       backgroundColor: const Color(0xFFC62828),
-      content: Text(
-        '${summary.synced} synced, ${summary.failed} failed: '
-        '${summary.lastError ?? 'unknown error'}. Failed records stay queued.$conflictNote',
-      ),
+      content: Text('${s.syncFailedSnack(summary.synced, summary.failed, error)}$note'),
     );
   }
   return SnackBar(
     backgroundColor: const Color(0xFF2E7D32),
-    content: Text(
-      '${summary.synced == 1 ? '1 record synced.' : '${summary.synced} records synced.'}$conflictNote',
-    ),
+    content: Text('${s.recordsSynced(summary.synced)}$note'),
   );
 }

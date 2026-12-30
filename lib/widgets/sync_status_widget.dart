@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/app_strings.dart';
 import '../providers/sync_queue_provider.dart';
 import '../screens/unsynced_records_screen.dart';
 import 'sync_result_snackbar.dart';
@@ -12,15 +13,17 @@ class SyncStatusWidget extends ConsumerWidget {
 
   Future<void> _retry(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
+    final s = AppStrings.of(context);
     final summary =
         await ref.read(syncQueueProvider.notifier).syncNow(manual: true);
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(syncResultSnackBar(summary));
+      ..showSnackBar(syncResultSnackBar(summary, s));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = AppStrings.of(context);
     final queue = ref.watch(syncQueueProvider);
     final count = queue.unsyncedCount;
     final canRetry = count > 0 && !queue.isSyncing;
@@ -44,16 +47,16 @@ class SyncStatusWidget extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Pending uploads: $count',
+                      s.pendingUploads(count),
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF1C2733),
                       ),
                     ),
-                    const Text(
-                      'Tap to see the list',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF6B7785)),
+                    Text(
+                      s.tapToSeeList,
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF6B7785)),
                     ),
                   ],
                 ),
@@ -74,7 +77,7 @@ class SyncStatusWidget extends ConsumerWidget {
                           color: Colors.white,
                         ),
                       )
-                    : const Text('Retry Sync'),
+                    : Text(s.retrySync),
               ),
             ],
           ),
